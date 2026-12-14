@@ -1,8 +1,9 @@
 # Kenalan Rust — aplikasi materi interaktif
 
 Aplikasi web statis untuk belajar bahasa pemrograman **Rust** dari nol, sepenuhnya berbahasa
-Indonesia. Tampilan mengikuti sistem desain Duolingo: hijau `#58cc02`, teks `#3c3c3c`, radius 12px,
-grid 10px, tombol "bertumpuk" dan tipografi Nunito yang tebal, dengan React + Vite.
+Indonesia. Palet dan tipografi mengikuti [rust-lang.org](https://www.rust-lang.org/): teal
+`#0b7261`, tinta `#2a3439`, aksen kuning `#ffc832` dan indigo `#2e2459`, radius 24px pada kartu
+dan 16px pada tombol, huruf Nunito, dengan tema terang dan gelap. Dibangun dengan React + Vite.
 
 ## Isi
 
@@ -20,13 +21,21 @@ grid 10px, tombol "bertumpuk" dan tipografi Nunito yang tebal, dengan React + Vi
   blok "Keluaran".
 - 84 latihan bersolusi (bisa dibuka/tutup) dan 240 soal kuis dengan pembahasan — setiap bab
   minimal dua latihan dan enam soal.
-- Progres belajar dan skor kuis terbaik disimpan di `localStorage` browser.
+- Halaman kuis tersendiri per bab (`#/kuis/<slug>`): satu soal per layar, tombol
+  Sebelumnya/Periksa jawaban/Soal berikutnya, lalu skor akhir dengan pembahasan tiap soal.
+  Skor terbaik disimpan di `localStorage`.
+- Tiap latihan punya tombol **Playground** yang membuka editor di tab baru dengan kode awal
+  latihan tersebut.
+- Editor Rust di browser (`#/editor`): rustc + Miri dikompilasi ke WebAssembly, jadi kode
+  benar-benar dikompilasi dan dijalankan tanpa server. Berkas compiler (±58 MB: `miri.wasm.gz`
+  dan sysroot) disimpan di IndexedDB, sehingga refresh halaman tidak mengunduh ulang.
+- Progres belajar dan skor kuis disimpan di `localStorage` browser.
 - Beranda berbentuk jalur bab (langkah per bab) dengan penanda selesai/aktif, kartu langkah
   berikutnya, dan tombol lanjut yang menempel di bawah layar ponsel.
 - Pencarian materi (tombol cari atau `Ctrl`/`Cmd` + `K`), tema terang/gelap, dan halaman
   ringkasan sintaks + daftar error compiler yang sering muncul.
-- Editor Rust di browser (`#/editor`): rustc + Miri diompilasikan ke WebAssembly, jadi kode
-  benar-benar dikompilasi dan dijalankan tanpa server.
+- CLI `belajar-rust` (`bin/belajar-rust.mjs`) untuk menjalankan berkas `.rs` di terminal dengan
+  Miri yang sama seperti editor.
 
 ## Menjalankan
 
@@ -44,37 +53,41 @@ npm run build
 npm run preview
 ```
 
-Pemeriksaan tipe:
+Pemeriksaan tipe dan tes CLI:
 
 ```bash
 npm run typecheck
+npm test
+```
+
+Menjalankan kode Rust dari terminal:
+
+```bash
+node bin/belajar-rust.mjs berkas.rs
+node bin/belajar-rust.mjs - --json   # baca dari stdin, keluaran mesin
 ```
 
 ## Struktur
 
 ```
+bin/
+└── belajar-rust.mjs      # CLI: jalankan .rs dengan Miri (wasi mini)
+test/
+└── cli.test.mjs          # tes CLI: --help, stdin, error kompilasi, --json
 src/
 ├── main.tsx              # bootstrap React + tema awal
-├── App.tsx               # routing hash (#/, #/bab/:slug, #/ringkasan, #/editor), progres, pencarian
+├── App.tsx               # routing hash (#/, #/bab/:slug, #/kuis/:slug, #/ringkasan, #/editor)
 ├── styles/
-│   ├── tokens.css        # token desain: palet hijau/putih, tipografi, radius, elevasi
+│   ├── tokens.css        # token desain: palet rust-lang.org, tipografi, radius, elevasi, tema gelap
 │   ├── app.css           # komponen: top bar, drawer, kartu, chip, kuis, dialog
 │   ├── sub-bab.css       # daftar isi bab, judul sub-bab, badge jenjang
 │   └── code.css          # tema highlight.js yang mengikuti token
-├── components/           # Home, LessonPage, Prose, CodeBlock, Quiz, Drawer, Cheatsheet, ...
-├── lib/                  # highlight, progres (localStorage), indeks pencarian per sub-bab
+├── components/           # Home, LessonPage, QuizPage, Prose, CodeBlock, Playground, CodeEditor, ...
+├── lib/                  # highlight, progres, pencarian, miri/wasi, cache-wasm (IndexedDB), draf
 └── content/
     ├── types.ts          # tipe Block, Question, Section, Chapter (bahan) dan Bab (siap tampil)
-    ├── ch01.ts … ch13.ts # materi per bab
-    ├── input-keluaran.ts debugging.ts angka-teks.ts  # bab Pemula tambahan
-    ├── proyek-pemula.ts                              # proyek tingkat Pemula
-    ├── trait-lanjut.ts web-http.ts                   # bab Mahir & Veteran tambahan
-    ├── testing-lanjut.ts regex-waktu.ts              # pengujian lanjutan, regex & waktu
-    ├── database-sqlx.ts log-tracing.ts api-auth.ts   # database, observability, autentikasi
-    ├── struktur-data.ts                              # linked list, tree, graph, iterator
-    ├── closures.ts smart-pointer.ts serde-io.ts macro.ts unsafe-ffi.ts tooling.ts
-    ├── performa.ts pola-desain.ts wasm-embedded.ts publikasi.ts
-    └── index.ts          # urutan bab, sub-bab, navigasi, statistik
+    ├── index.ts          # urutan bab, sub-bab, navigasi, statistik
+    └── *.ts              # satu berkas per bab; daftarnya mengikuti urutanBab di index.ts
 ```
 
 Sub-bab tidak ditulis ulang sebagai struktur terpisah: di berkas materi, blok
