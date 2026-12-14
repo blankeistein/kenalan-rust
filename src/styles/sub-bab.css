@@ -1,0 +1,239 @@
+/* Daftar isi bab, sub-bab, dan penanda progres per sub-bab. */
+
+.toc {
+  margin: 20px 0 8px;
+  padding: 18px 20px;
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--d-border);
+  border-radius: var(--shape-lg);
+}
+
+.toc__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.toc__head h2 {
+  margin: 0;
+  font: var(--md-title-small);
+  color: var(--d-text);
+}
+
+.toc__progres {
+  font: var(--md-label-small);
+  color: var(--d-muted);
+}
+
+.toc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.toc__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--shape-md);
+  color: var(--d-text);
+  text-decoration: none;
+  font: var(--md-body-medium);
+  transition: background 160ms ease;
+}
+
+.toc__item:hover {
+  background: var(--d-surface-2);
+}
+
+.toc__item--aktif {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.toc__num {
+  flex: 0 0 auto;
+  min-width: 34px;
+  font: 700 13px/1 var(--font-mono);
+  color: var(--d-muted);
+}
+
+.toc__item--aktif .toc__num {
+  color: inherit;
+}
+
+/* Saat baris disorot, latarnya menjadi --d-surface-2 dan --d-muted hanya mencapai 4,25:1;
+   nomor dinaikkan ke --d-text supaya tetap lolos AA. */
+.toc__item:hover .toc__num,
+.toc__item:focus-visible .toc__num {
+  color: var(--d-text);
+}
+
+.toc__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toc__cek {
+  flex: 0 0 auto;
+  display: inline-flex;
+  color: var(--d-green-solid);
+}
+
+/* Satu sub-bab */
+
+.sub-bab {
+  scroll-margin-top: 96px;
+  padding-top: 8px;
+}
+
+.sub-bab + .sub-bab {
+  margin-top: 28px;
+}
+
+.sub-bab__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--d-border);
+}
+
+.sub-bab__judul {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font: var(--md-title-medium);
+  color: var(--d-text);
+}
+
+.sub-bab__num {
+  flex: 0 0 auto;
+  font: 700 14px/1 var(--font-mono);
+  color: var(--d-green-solid);
+}
+
+.sub-bab__tandai {
+  flex: 0 0 auto;
+  cursor: pointer;
+  border: 1px solid var(--d-border);
+}
+
+.sub-bab__tandai--selesai {
+  background: var(--d-green-tint);
+  border-color: var(--d-green-solid);
+  color: var(--d-green-darker);
+}
+
+/* Sub-bab di menu samping */
+
+.drawer-sub {
+  margin: 2px 0 6px;
+  padding: 0 0 0 10px;
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  border-left: 2px solid var(--d-border);
+}
+
+.nav-item--subbab {
+  padding: 6px 8px;
+  font: var(--md-body-small);
+}
+
+.nav-item--subbab[aria-current='true'] {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.nav-item__level {
+  flex: 0 0 auto;
+  font: var(--md-label-small);
+  color: var(--d-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Badge jenjang pada kartu bab */
+
+.path__level {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: var(--shape-full);
+  font: 700 11px/1.6 var(--font-plain);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--d-surface-2);
+  color: var(--d-muted);
+}
+
+.path__level--pemula {
+  background: var(--d-green-fill);
+  color: var(--on-green-fill);
+}
+
+.path__level--menengah {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.path__level--mahir {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
+.path__level--veteran {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.jenjang-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.jenjang-legend__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--shape-full);
+  background: var(--d-surface-2);
+  font: var(--md-label-medium);
+  color: var(--d-text);
+}
+
+.jenjang-legend__item strong {
+  font: 800 13px/1 var(--font-plain);
+}
+
+@media (max-width: 560px) {
+  .toc {
+    padding: 14px 14px;
+  }
+
+  .toc__num {
+    min-width: 30px;
+  }
+
+  .sub-bab__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sub-bab__tandai {
+    align-self: flex-start;
+  }
+}

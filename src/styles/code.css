@@ -1,0 +1,86 @@
+/* Tema highlight.js — mengikuti palet desain "Langkah Harian": aksen hijau
+   #58cc02, biru #1cb0f6, netral #2b2b2b. Nilai warna ada di
+   src/styles/tokens.css (--code-*), semua pasangan lolos kontras AA di atas
+   latar terang. */
+
+.hljs {
+  color: var(--code-text);
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-formula {
+  color: var(--code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: var(--code-string);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--code-number);
+}
+
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_,
+.hljs-section {
+  color: var(--code-fn);
+}
+
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-built_in {
+  color: var(--code-type);
+}
+
+.hljs-meta,
+.hljs-meta .hljs-keyword {
+  color: var(--code-macro);
+}
+
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--code-macro);
+}
+
+.hljs-attr,
+.hljs-property,
+.hljs-name,
+.hljs-tag {
+  color: var(--code-fn);
+}
+
+.hljs-params {
+  color: var(--code-text);
+}
+
+.hljs-operator,
+.hljs-punctuation {
+  color: var(--code-meta);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}

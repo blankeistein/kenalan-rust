@@ -1,0 +1,330 @@
+/* Token desain — sistem "Langkah Harian" dengan palet rust-lang.org:
+   kanvas putih #ffffff, tinta grafit #2a3439, aksen teal #0b7261,
+   indigo #2e2459, kuning #ffc832, merah #a72145; radius besar 24px,
+   warna flat dengan bayangan tekan 4px.
+   Nilai aksen diambil dari src/styles/app.scss situs rust-lang.org
+   ($green #0B7261, $purple #2E2459, $red #A72145, $yellow #FFC832,
+   $gray #2A3439, $link-color #4299BF). Biru tautan #4299bf hanya
+   3.2:1 di atas putih, jadi teks dan cincin fokus memakai turunan
+   yang lebih gelap: --blue-solid #14607f (6.98:1 di atas putih).
+   Teal #0b7261 5.84:1 di atas putih, jadi boleh dipakai sebagai teks
+   aksen sekaligus isi tombol berteks putih. Abu sekunder #5f6b73
+   (5.47:1 di atas putih, 4.64:1 di atas surface-2) dipakai untuk
+   teks kecil, bukan #777 (4.48:1 yang gagal AA). */
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/fonts/nunito-latin.woff2') format('woff2');
+}
+
+:root,
+:root[data-theme='light'] {
+  /* Aksen merek (teal rust-lang.org) */
+  --accent: #0b7261;
+  --accent-strong: #095c4e;
+  --accent-press: #07483d;
+  --accent-ink: #0b7261;
+  --accent-ink-strong: #06493f;
+  --accent-tint: #edf7f3;
+  --accent-tint-strong: #d7efe7;
+  --on-accent: #ffffff;
+
+  /* Nama lama tetap dipetakan supaya seluruh komponen ikut palet baru */
+  --d-green: var(--accent);
+  --d-green-dark: var(--accent-strong);
+  --d-green-darker: var(--accent-press);
+  --d-green-solid: var(--accent-ink);
+  --d-green-solid-dark: var(--accent-ink-strong);
+  --d-green-light: var(--accent-tint-strong);
+  --d-green-tint: var(--accent-tint);
+
+  /* Teks aksen yang lolos kontras AA di atas latar terang */
+  --green-ink: var(--accent-ink);
+
+  /* Isi tombol/lencana + tinta di atasnya (putih 5.84:1 di atas teal) */
+  --d-green-fill: var(--accent);
+  --d-green-fill-dark: var(--accent-press);
+  --on-green-fill: var(--on-accent);
+
+  /* Tinta di atas tint aksen dan di atas kuning */
+  --ink-on-tint: #06493f;
+  --ink-on-yellow: #2a3439;
+
+  /* Teks paragraf pembuka di atas tint hero */
+  --lead-ink: #33404a;
+
+  /* Latar biru tua untuk lencana berteks putih; --on-blue-fill menjaga
+     teks tetap terbaca saat tema gelap memakai biru yang lebih terang. */
+  --blue-solid: #14607f;
+  --on-blue-fill: #ffffff;
+
+  --d-blue: #146b8c;
+  --d-blue-dark: #0d5875;
+  --d-blue-light: #e6f3f9;
+
+  --d-yellow: #ffc832;
+  --d-yellow-dark: #7a5900;
+  --d-yellow-light: #fff6d9;
+
+  --d-red: #a72145;
+  --d-red-dark: #8a1638;
+  --d-red-light: #fceef2;
+
+  --d-orange: #b4530a;
+  --d-purple: #2e2459;
+
+  --d-text: #2a3439;
+  --d-muted: #5f6b73;
+  --d-border: #e2e6e8;
+  --d-border-strong: #b6c0c5;
+  --d-bg: #ffffff;
+  --d-surface: #f5f7f8;
+  --d-surface-2: #e8edef;
+
+  /* Pemetaan ke token lama agar komponen tetap bekerja */
+  --md-primary: var(--accent);
+  --md-on-primary: var(--on-accent);
+  --md-primary-container: var(--accent-tint-strong);
+  --md-on-primary-container: var(--accent-ink-strong);
+  --md-secondary: var(--d-blue);
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: var(--d-blue-light);
+  --md-on-secondary-container: #0d5875;
+  --md-tertiary: var(--d-blue-dark);
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: var(--d-blue-light);
+  --md-on-tertiary-container: #0d5875;
+  --md-error: var(--d-red-dark);
+  --md-on-error: #ffffff;
+  --md-error-container: var(--d-red-light);
+  --md-on-error-container: #5c0f26;
+
+  --md-background: var(--d-bg);
+  --md-on-background: var(--d-text);
+  --md-surface: var(--d-bg);
+  --md-on-surface: var(--d-text);
+  --md-surface-variant: var(--d-surface);
+  --md-on-surface-variant: var(--d-muted);
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #ffffff;
+  --md-surface-container: var(--d-surface);
+  --md-surface-container-high: var(--d-surface);
+  --md-surface-container-highest: var(--d-surface-2);
+  --md-outline: var(--d-border-strong);
+  --md-outline-variant: var(--d-border);
+  --md-inverse-surface: #2a3439;
+  --md-inverse-on-surface: #ffffff;
+  --md-inverse-primary: var(--accent);
+  --md-scrim: rgba(42, 52, 57, 0.55);
+  --md-shadow: rgba(42, 52, 57, 0.16);
+
+  /* Kode — sintaks memakai keluarga teal–indigo–kuning, semua lolos AA
+     di atas putih (5.4:1 sampai 13.9:1) maupun di atas surface. */
+  --code-bg: #ffffff;
+  --code-head-bg: var(--d-surface);
+  --code-output-bg: var(--d-surface);
+  --code-border: var(--d-border);
+  --code-inline-bg: var(--d-surface-2);
+  --code-text: #2a3439;
+  --code-keyword: #a72145;
+  --code-string: #146c5c;
+  --code-comment: #5f6b73;
+  --code-number: #8a5a00;
+  --code-type: #2e2459;
+  --code-fn: #12688c;
+  --code-macro: #8a5a00;
+  --code-meta: #4a5459;
+
+  --hero-grad: linear-gradient(160deg, #f4fbf9 0%, #edf7f3 55%, #d9efe8 100%);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  /* Teal yang sama sebagai isi tombol (putih 5.84:1 di atasnya), dengan
+     tinta teal terang untuk teks di atas latar indigo. */
+  --accent: #0b7261;
+  --accent-strong: #0a6a5a;
+  --accent-press: #07483d;
+  --accent-ink: #7fd8c4;
+  --accent-ink-strong: #a6e8d9;
+  --accent-tint: #12241f;
+  --accent-tint-strong: #1a332c;
+  --on-accent: #ffffff;
+
+  --d-green: var(--accent);
+  --d-green-dark: var(--accent-strong);
+  --d-green-darker: var(--accent-press);
+  --d-green-solid: var(--accent-ink);
+  --d-green-solid-dark: var(--accent-ink-strong);
+  --d-green-light: var(--accent-tint-strong);
+  --d-green-tint: var(--accent-tint);
+
+  /* Teks aksen yang lolos kontras AA di atas latar gelap */
+  --green-ink: #a6e8d9;
+
+  --d-green-fill: var(--accent);
+  --d-green-fill-dark: var(--accent-press);
+  --on-green-fill: var(--on-accent);
+
+  --ink-on-tint: #9fe6d3;
+  --ink-on-yellow: #241d05;
+
+  --lead-ink: #d5e2df;
+
+  --blue-solid: #4aa9cf;
+  --on-blue-fill: #08191f;
+
+  --d-blue: #1f8bb0;
+  --d-blue-dark: #8fd4ee;
+  --d-blue-light: #14232f;
+
+  --d-yellow: #ffce4a;
+  --d-yellow-dark: #ffd88a;
+  --d-yellow-light: #2a2410;
+
+  --d-red: #c33d55;
+  --d-red-dark: #f0788f;
+  --d-red-light: #2a1420;
+
+  --d-orange: #ffb27a;
+  --d-purple: #c9b6ff;
+
+  --d-text: #f3f1fb;
+  --d-muted: #b3aecb;
+  --d-disabled-ink: #c7c7c7;
+  --d-border: #3a3560;
+  --d-border-strong: #4c4773;
+  --d-bg: #16112e;
+  --d-surface: #221b45;
+  --d-surface-2: #2e2459;
+
+  --md-primary: var(--accent);
+  --md-on-primary: var(--on-accent);
+  --md-primary-container: var(--accent-tint-strong);
+  --md-on-primary-container: #a6e8d9;
+  --md-secondary: var(--d-blue);
+  --md-on-secondary: #08191f;
+  --md-secondary-container: var(--d-blue-light);
+  --md-on-secondary-container: #8fd4ee;
+  --md-tertiary: var(--d-blue);
+  --md-on-tertiary: #08191f;
+  --md-tertiary-container: var(--d-blue-light);
+  --md-on-tertiary-container: #8fd4ee;
+  --md-error: #f0788f;
+  --md-on-error: #2a1420;
+  --md-error-container: var(--d-red-light);
+  --md-on-error-container: #ffc2ce;
+
+  --md-background: var(--d-bg);
+  --md-on-background: var(--d-text);
+  --md-surface: var(--d-bg);
+  --md-on-surface: var(--d-text);
+  --md-surface-variant: var(--d-surface);
+  --md-on-surface-variant: var(--d-muted);
+  --md-surface-container-lowest: var(--d-bg);
+  --md-surface-container-low: var(--d-surface);
+  --md-surface-container: var(--d-surface);
+  --md-surface-container-high: var(--d-surface);
+  --md-surface-container-highest: var(--d-surface-2);
+  --md-outline: var(--d-border-strong);
+  --md-outline-variant: var(--d-border);
+  --md-inverse-surface: #f3f1fb;
+  --md-inverse-on-surface: #16112e;
+  --md-inverse-primary: var(--accent);
+  --md-scrim: rgba(0, 0, 0, 0.6);
+  --md-shadow: rgba(0, 0, 0, 0.5);
+
+  /* Kode — keluarga yang sama, dicerahkan agar lolos AA di atas indigo
+     (7.1:1 sampai 14.1:1). */
+  --code-bg: var(--d-surface);
+  --code-head-bg: var(--d-surface-2);
+  --code-output-bg: var(--d-bg);
+  --code-border: var(--d-border);
+  --code-inline-bg: var(--d-surface-2);
+  --code-text: #eaf2f0;
+  --code-keyword: #ff9db4;
+  --code-string: #7fd8c4;
+  --code-comment: #9fb0b8;
+  --code-number: #ffce4a;
+  --code-type: #c9b6ff;
+  --code-fn: #8fd4ee;
+  --code-macro: #ffce4a;
+  --code-meta: #b0c0c8;
+
+  --hero-grad: linear-gradient(160deg, #140f2b 0%, #1a1440 55%, #241c52 100%);
+
+  color-scheme: dark;
+}
+
+:root {
+  /* Tipografi */
+  --font-plain: 'Nunito', 'duolingo-sans', 'Varela Round', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --md-display-large: 48px/56px var(--font-plain);
+  --md-display-medium: 40px/48px var(--font-plain);
+  --md-display-small: 32px/40px var(--font-plain);
+  --md-headline-large: 28px/36px var(--font-plain);
+  --md-headline-medium: 24px/32px var(--font-plain);
+  --md-headline-small: 20px/28px var(--font-plain);
+  --md-title-large: 21px/28px var(--font-plain);
+  --md-title-medium: 17px/24px var(--font-plain);
+  --md-title-small: 15px/20px var(--font-plain);
+  --md-body-large: 16px/26px var(--font-plain);
+  --md-body-medium: 14.5px/23px var(--font-plain);
+  --md-body-small: 12.5px/18px var(--font-plain);
+  --md-label-large: 15px/20px var(--font-plain);
+  --md-label-medium: 13px/18px var(--font-plain);
+  --md-label-small: 11.5px/16px var(--font-plain);
+
+  /* Bentuk — radius 24px adalah tanda sistem ini */
+  --shape-xs: 8px;
+  --shape-sm: 12px;
+  --shape-md: 12px;
+  --shape-lg: 16px;
+  --shape-xl: 24px;
+  --shape-full: 999px;
+
+  /* Elevasi: kartu "bertumpuk", bukan bayangan lembut */
+  --elev-1: 0 2px 0 var(--d-border);
+  --elev-2: 0 4px 0 var(--d-border);
+  --elev-3: 0 4px 0 var(--d-border), 0 10px 24px rgba(42, 52, 57, 0.1);
+  --elev-4: 0 8px 0 var(--d-border), 0 16px 32px rgba(42, 52, 57, 0.12);
+  --elev-5: 0 12px 32px rgba(42, 52, 57, 0.16);
+
+  --state-hover: 0.06;
+  --state-focus: 0.12;
+  --state-press: 0.14;
+
+  /* Teks kontrol nonaktif: muted murni hanya 3.85:1 di atas surface-2,
+     jadi dipakai abu yang lebih gelap (5.84:1); tema gelap punya nilai
+     terang sendiri (#c7c7c7, 8.2:1 di atas surface-2 indigo). */
+  --d-disabled-ink: #5a5a5a;
+
+  /* Gerak: 300ms ease */
+  --motion: 300ms ease;
+}
+
+/* ---------- Warna jalur Rust ----------
+   Jalur memakai teal merek yang sama dengan aksi utama, dengan tint
+   lebih muda untuk lencana dan cincin progres. */
+
+:root {
+  --track-rust: var(--accent);
+  --track-rust-soft: var(--accent-tint);
+  --track-rust-ink: var(--accent-ink-strong);
+
+  /* Tinta di atas isi teal (putih 5.84:1) */
+  --on-track-fill: var(--on-accent);
+}
+
+:root[data-theme='dark'] {
+  --track-rust-soft: var(--accent-tint);
+  --track-rust-ink: var(--accent-ink-strong);
+  --on-track-fill: var(--on-accent);
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kenalan Rust">
+  <rect width="64" height="64" rx="16" fill="#58cc02" />
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#3f7a00" stroke-width="2" stroke-opacity=".35" />
+  <path
+    d="M22 50V17h11.2c6.9 0 10.8 3.4 10.8 9.2 0 4.2-2.1 7.2-5.8 8.5L47 50h-8.3l-7.4-13h-3.5v13H22Zm5.8-18.4h4.9c3.5 0 5.4-1.7 5.4-5.2 0-3.4-1.9-5-5.4-5h-4.9v10.2Z"
+    fill="#1f3305"
+  />
+</svg>
