@@ -61,6 +61,16 @@ test('error kompilasi: keluar 1 dan pesan rustc di stderr', () => {
   assert.match(r.stderr, /expected `i32`, found `&str`/)
 })
 
+test('pesan error menyingkat nama tipe seperti cargo', () => {
+  const r = jalankan(
+    ['-'],
+    'fn main() {\n    let a = String::from("x");\n    let b = a;\n    println!("{a}{b}");\n}\n',
+  )
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /error\[E0382\]: borrow of moved value: `a`/)
+  assert.match(r.stderr, /has type `String`/)
+})
+
 test('memakai edition 2024', () => {
   // `if let` berantai hanya sah mulai edition 2024.
   const r = jalankan(

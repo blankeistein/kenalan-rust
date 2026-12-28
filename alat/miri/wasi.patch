@@ -287,7 +287,17 @@
  default = ["stack-cache", "native-lib"]
 --- a/src/tools/miri/src/bin/miri.rs
 +++ b/src/tools/miri/src/bin/miri.rs
-@@ -202,6 +202,11 @@
+@@ -131,6 +131,9 @@
+         config.make_codegen_backend =
+             Some(Box::new(|sess| make_miri_codegen_backend(sess, /* dep */ false)));
+ 
++        // Print `String` rather than `std::string::String`, like rustc does.
++        config.opts.trimmed_def_paths = true;
++
+         // Register our custom extra symbols.
+         config.extra_symbols = miri::sym::EXTRA_SYMBOLS.into();
+     }
+@@ -202,6 +205,11 @@
          if let Err(return_code) = res {
              tcx.dcx().abort_if_errors();
              exit(return_code.get())
