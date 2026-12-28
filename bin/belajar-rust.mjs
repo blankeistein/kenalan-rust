@@ -18,7 +18,7 @@ PEMAKAIAN
 
 OPSI
   --json                cetak hasil sebagai JSON (untuk skrip/CI)
-  --timeout <ms>        hentikan program setelah N milidetik (default 20000)
+  --timeout <ms>        hentikan program setelah N milidetik (default 30000)
   -h, --help            tampilkan bantuan ini
   -v, --version         tampilkan versi
 
@@ -36,7 +36,7 @@ CONTOH
 class PemakaianError extends Error {}
 
 function parsing(argv) {
-  const opsi = { berkas: null, json: false, timeout: 20000 }
+  const opsi = { berkas: null, json: false, timeout: 30000 }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '-h' || arg === '--help') return { ...opsi, bantuan: true }
@@ -103,7 +103,7 @@ async function jalankan(kode, opsi) {
       '--target',
       'x86_64-unknown-linux-gnu',
       '--edition',
-      '2021',
+      '2024',
       '--color=never',
       '-Zmiri-disable-isolation',
       '-Zmiri-ignore-leaks',
@@ -129,7 +129,7 @@ async function jalankan(kode, opsi) {
     instance.exports._start()
   } catch (e) {
     if (e instanceof KeluarWasi) kodeKeluar = e.kode
-    else if (e instanceof WebAssembly.RuntimeError) {
+    else if (e instanceof WebAssembly.RuntimeError || e instanceof RangeError) {
       galat += `\nMiri berhenti: ${e.message}\n`
       kodeKeluar = 134
     } else throw e

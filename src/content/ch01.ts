@@ -67,7 +67,7 @@ cargo 1.100.1 (3acc79c0c 2026-11-05)`,
     },
     {
       kind: 'p',
-      text: 'Rust merilis versi stabil baru setiap enam minggu, jadi angka di komputermu boleh lebih baru. Yang penting minimal 1.85, versi pertama yang mendukung edition 2024 di materi ini. Editor di aplikasi ini memakai compiler yang lebih lama dengan edition 2021, jadi bunyi pesan error-nya kadang sedikit berbeda.',
+      text: 'Rust merilis versi stabil baru setiap enam minggu, jadi angka di komputermu boleh lebih baru. Yang penting minimal 1.85, versi pertama yang mendukung edition 2024 di materi ini. Editor di aplikasi ini juga memakai Rust 1.100.1 dengan edition 2024, jadi pesan error-nya sama dengan yang muncul di terminalmu.',
     },
     {
       kind: 'callout',

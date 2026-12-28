@@ -245,7 +245,7 @@ export function Playground() {
               {muat?.tahap === 'compiler'
                 ? muat.dariCache
                   ? 'Memuat kompiler Rust dari cache…'
-                  : 'Memuat kompiler Rust (±57 MB, unduhan ini disimpan untuk seterusnya)…'
+                  : 'Memuat kompiler Rust (±55 MB, unduhan ini disimpan untuk seterusnya)…'
                 : `Menyiapkan pustaka standar${muat?.dariCache ? ' dari cache' : ''}… ${muat?.selesai ?? 0}/${muat?.total ?? 0}`}
             </ProgressLabel>
           </Progress>

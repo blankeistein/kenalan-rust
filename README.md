@@ -29,7 +29,9 @@ dengan React, Vite, dan Tailwind CSS v4.
 - Tiap latihan punya tombol **Playground** yang membuka editor di tab baru dengan kode awal
   latihan tersebut.
 - Editor Rust di browser (`#/editor`): rustc + Miri dikompilasi ke WebAssembly, jadi kode
-  benar-benar dikompilasi dan dijalankan tanpa server. Berkas compiler (±58 MB: `miri.wasm.gz`
+  benar-benar dikompilasi dan dijalankan tanpa server. Versinya Rust 1.100.1 dengan edition
+  2024. Program boleh membaca-tulis berkas (di sistem berkas sementara) dan memakai thread,
+  tetapi tidak bisa mengakses jaringan atau crate luar. Berkas compiler (±55 MB: `miri.wasm.gz`
   dan sysroot) disimpan di IndexedDB, sehingga refresh halaman tidak mengunduh ulang.
 - Progres belajar dan skor kuis disimpan di `localStorage` browser.
 - Beranda berbentuk jalur bab dalam lima unit, dengan penanda selesai/aktif, kartu langkah
@@ -74,8 +76,13 @@ node bin/belajar-rust.mjs - --json   # baca dari stdin, keluaran mesin
 ```
 bin/
 └── belajar-rust.mjs      # CLI: jalankan .rs dengan Miri (wasi mini)
+alat/
+└── miri/                 # membangun ulang public/wasm dari sumber resmi Rust
+public/
+└── wasm/                 # miri.wasm.gz + pustaka standar (sysroot) untuk editor dan CLI
 test/
-└── cli.test.mjs          # tes CLI: --help, stdin, error kompilasi, --json
+├── cli.test.mjs          # tes CLI: --help, stdin, error kompilasi, edition 2024, --json
+└── materi.test.mjs       # tes materi: rujukan bab, kunci kuis, nomor latihan
 src/
 ├── main.tsx              # bootstrap React + tema awal
 ├── App.tsx               # routing hash (#/, #/bab/:slug, #/kuis/:slug, #/ringkasan, #/editor)
@@ -97,6 +104,13 @@ Sub-bab tidak ditulis ulang sebagai struktur terpisah: di berkas materi, blok
 setiap heading menjadi sub-bab bernomor (`4.1`, `4.2`, …), membuat id dari judulnya, dan mengisi
 `Bab.sections` — jadi daftar isi, tautan `#/bab/<slug>/<id>`, dan progres per sub-bab semuanya
 diturunkan dari satu sumber.
+
+## Memperbarui compiler di editor
+
+`public/wasm` dibangun dari sumber resmi Rust dengan `alat/miri/bangun.sh`. Versinya ditulis di
+awal skrip itu, dan `alat/miri/wasi.patch` berisi penyesuaian supaya rustc dan Miri bisa hidup di
+WebAssembly (tanpa thread, soket, dan pustaka dinamis). Setelah berkasnya berganti, naikkan `VERSI`
+di `src/lib/cache-wasm.ts` supaya browser pembaca membuang compiler lama dari IndexedDB.
 
 ## Tampilan
 

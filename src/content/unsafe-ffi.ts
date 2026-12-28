@@ -221,7 +221,7 @@ fn main() {
       kind: 'exercise',
       title: 'Latihan 2 — Bungkus fungsi C',
       prompt:
-        'Deklarasikan `fn strlen(s: *const std::os::raw::c_char) -> usize;` di blok `unsafe extern "C"`, lalu buat fungsi aman `fn panjang(teks: &str) -> usize` yang memanggilnya dengan `CString`. Uji dengan "halo". Kalau memakai editor aplikasi ini, tulis `extern "C"` tanpa `unsafe` di depannya.',
+        'Deklarasikan `fn strlen(s: *const std::os::raw::c_char) -> usize;` di blok `unsafe extern "C"`, lalu buat fungsi aman `fn panjang(teks: &str) -> usize` yang memanggilnya dengan `CString`. Uji dengan "halo".',
       lang: 'rust',
       solution: `use std::ffi::CString;
 use std::os::raw::c_char;

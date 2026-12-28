@@ -15,6 +15,7 @@ export type HasilJalan = {
 
 type PesanWorker =
   | ({ tipe: 'muat' } & KemajuanMuat)
+  | { tipe: 'mulai' }
   | ({ tipe: 'selesai' } & HasilJalan)
   | { tipe: 'gagal'; pesan: string }
 
@@ -23,6 +24,7 @@ export class MesinRust {
   private selesai: ((h: HasilJalan) => void) | null = null
   private gagal: ((p: Error) => void) | null = null
   private batas: number | undefined
+  private mulaiBatas: (() => void) | null = null
   onKemajuan?: (k: KemajuanMuat) => void
 
   private buat(): Worker {
@@ -37,6 +39,10 @@ export class MesinRust {
           total: data.total,
           dariCache: data.dariCache,
         })
+        return
+      }
+      if (data.tipe === 'mulai') {
+        this.mulaiBatas?.()
         return
       }
       window.clearTimeout(this.batas)
@@ -63,26 +69,28 @@ export class MesinRust {
     return worker
   }
 
-  jalankan(kode: string, batasMs = 20000): Promise<HasilJalan> {
+  jalankan(kode: string, batasMs = 30000): Promise<HasilJalan> {
     if (this.selesai) return Promise.reject(new Error('Kompiler masih sibuk.'))
     const worker = this.buat()
     return new Promise<HasilJalan>((resolve, reject) => {
       this.selesai = resolve
       this.gagal = reject
-      this.batas = window.setTimeout(() => {
-        // Satu-satunya cara menghentikan loop tak berujung di WebAssembly:
-        // matikan worker-nya, lalu buat ulang saat "Jalankan" berikutnya.
-        this.worker?.terminate()
-        this.worker = null
-        this.selesai = null
-        this.gagal = null
-        reject(
-          new Error(
-            `Kode berjalan lebih dari ${Math.round(batasMs / 1000)} detik dan dihentikan. ` +
-              'Periksa apakah ada loop yang tidak pernah selesai.',
-          ),
-        )
-      }, batasMs)
+      this.mulaiBatas = () => {
+        this.batas = window.setTimeout(() => {
+          // Satu-satunya cara menghentikan loop tak berujung di WebAssembly:
+          // matikan worker-nya, lalu buat ulang saat "Jalankan" berikutnya.
+          this.worker?.terminate()
+          this.worker = null
+          this.selesai = null
+          this.gagal = null
+          reject(
+            new Error(
+              `Kode berjalan lebih dari ${Math.round(batasMs / 1000)} detik dan dihentikan. ` +
+                'Periksa apakah ada loop yang tidak pernah selesai.',
+            ),
+          )
+        }, batasMs)
+      }
       worker.postMessage({ tipe: 'jalankan', kode })
     })
   }

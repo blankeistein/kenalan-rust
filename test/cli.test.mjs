@@ -61,6 +61,47 @@ test('error kompilasi: keluar 1 dan pesan rustc di stderr', () => {
   assert.match(r.stderr, /expected `i32`, found `&str`/)
 })
 
+test('memakai edition 2024', () => {
+  // `if let` berantai hanya sah mulai edition 2024.
+  const r = jalankan(
+    ['-'],
+    `fn main() {
+    let nilai = Some(5);
+    if let Some(n) = nilai && n > 3 {
+        println!("{n}");
+    }
+}`,
+  )
+  assert.equal(r.stderr, '')
+  assert.equal(r.stdout, '5\n')
+})
+
+test('program bisa tidur, memakai thread, dan membaca-tulis berkas', () => {
+  const r = jalankan(
+    ['-'],
+    `use std::{fs, io::Write, thread, time::{Duration, Instant}};
+fn main() -> std::io::Result<()> {
+    let mulai = Instant::now();
+    thread::spawn(|| thread::sleep(Duration::from_millis(50))).join().unwrap();
+    println!("{}", mulai.elapsed() >= Duration::from_millis(50));
+
+    fs::write("catatan.txt", "satu\\n")?;
+    let mut f = fs::OpenOptions::new().append(true).open("catatan.txt")?;
+    writeln!(f, "dua")?;
+    println!("{:?}", fs::read_to_string("catatan.txt")?);
+
+    println!("{}", fs::read_to_string("hilang.txt").unwrap_err());
+    println!("{:?}", fs::create_dir("/tmp").unwrap_err().kind());
+    Ok(())
+}`,
+  )
+  assert.equal(r.stderr, '')
+  assert.equal(
+    r.stdout,
+    'true\n"satu\\ndua\\n"\nNo such file or directory (os error 2)\nAlreadyExists\n',
+  )
+})
+
 test('--json memberi keluaran mesin yang bisa di-parse', () => {
   const jalur = berkasRust('fn main() { println!("json"); }\n')
   const r = jalankan([jalur, '--json'])

@@ -1,16 +1,16 @@
 /**
- * Cache persisten untuk berkas kompiler (miri.wasm + sysroot, ±58 MB).
+ * Cache persisten untuk berkas kompiler (miri.wasm + sysroot, ±55 MB).
  * Tanpa ini setiap refresh halaman mengunduh ulang semuanya dan
  * mendekompresinya lagi.
  *
  * Disimpan apa adanya (masih .gz) di IndexedDB supaya kuota tidak membengkak;
  * dekompresi tetap terjadi saat dimuat, tapi jauh lebih cepat daripada
- * mengunduh 58 MB. IndexedDB dipakai karena tetap tersedia walau halaman
+ * mengunduh 55 MB. IndexedDB dipakai karena tetap tersedia walau halaman
  * berjalan di origin yang tidak punya Cache Storage.
  */
 
 /** Naikkan versi ini kalau miri.wasm atau isi sysroot berubah. */
-const VERSI = 1
+const VERSI = 2
 const NAMA_DB = 'kenalan-rust-wasm'
 const NAMA_TABEL = `berkas-v${VERSI}`
 
@@ -31,6 +31,10 @@ function bukaDb(): Promise<IDBDatabase | null> {
     }
     permintaan.onupgradeneeded = () => {
       const db = permintaan.result
+      // Compiler versi lama tidak terpakai lagi; buang supaya puluhan MB-nya kembali.
+      for (const nama of Array.from(db.objectStoreNames)) {
+        if (nama !== NAMA_TABEL) db.deleteObjectStore(nama)
+      }
       if (!db.objectStoreNames.contains(NAMA_TABEL)) db.createObjectStore(NAMA_TABEL)
     }
     permintaan.onsuccess = () => selesai(permintaan.result)
@@ -78,7 +82,9 @@ export async function ambilBerkas(url: URL | string): Promise<BerkasCache> {
   const tersimpan = await bacaTersimpan(alamat)
   if (tersimpan) return { isi: tersimpan, dariCache: true }
 
-  const res = await fetch(alamat)
+  // Nama berkasnya sama di setiap versi compiler, jadi cache HTTP wajib bertanya
+  // dulu ke server. Tanpa ini compiler baru bisa tercampur sysroot lama.
+  const res = await fetch(alamat, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`gagal mengunduh ${alamat} (HTTP ${res.status})`)
   const isi = await res.arrayBuffer()
 

@@ -88,7 +88,7 @@ const ARGS = [
   '--target',
   'x86_64-unknown-linux-gnu',
   '--edition',
-  '2021',
+  '2024',
   '--color=never',
   '-Zmiri-disable-isolation',
   '-Zmiri-ignore-leaks',
@@ -96,6 +96,8 @@ const ARGS = [
 
 async function jalankan(kode: string): Promise<void> {
   await siapkan()
+  // Batas waktu baru dihitung dari sini, bukan sejak unduhan compiler dimulai.
+  kirim({ tipe: 'mulai' })
   const berkas = new Map(sysroot)
   berkas.set('/work/main.rs', enc.encode(kode))
 
@@ -120,7 +122,8 @@ async function jalankan(kode: string): Promise<void> {
     kodeKeluar = wasi.kodeKeluar
   } catch (e) {
     if (e instanceof KeluarWasi) kodeKeluar = e.kode
-    else if (e instanceof WebAssembly.RuntimeError) {
+    else if (e instanceof WebAssembly.RuntimeError || e instanceof RangeError) {
+      // RangeError: tumpukan mesin JavaScript habis sebelum tumpukan WebAssembly-nya.
       galat += `\nMiri berhenti: ${e.message}. Coba sederhanakan kode atau kurangi kedalaman rekursi.\n`
       kodeKeluar = 134
     } else throw e

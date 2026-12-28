@@ -15,7 +15,7 @@ export const E = {
   NOENT: 44,
   NOSYS: 52,
   NOTDIR: 54,
-  NOTEMPTY: 56,
+  NOTEMPTY: 55,
   NOTSUP: 58,
   PERM: 63,
 } as const
@@ -24,10 +24,17 @@ const TIPE_BERKAS = 4
 const TIPE_DIR = 3
 const TIPE_CHAR = 2
 
+/** Isi satu berkas, dipakai bersama oleh semua fd yang membukanya. */
+type Simpul = {
+  data: Uint8Array
+  /** false selama data masih menumpang array milik pemanggil (rlib sysroot). */
+  milikSendiri: boolean
+}
+
 type Fd =
   | { jenis: 'stdio'; baca: Uint8Array; posisi: number; tulis: (b: Uint8Array) => void }
   | { jenis: 'dir'; jalur: string }
-  | { jenis: 'berkas'; jalur: string; data: Uint8Array; posisi: number }
+  | { jenis: 'berkas'; jalur: string; simpul: Simpul; posisi: number; tambah: boolean }
 
 export type OpsiWasi = {
   args: string[]
@@ -39,6 +46,31 @@ export type OpsiWasi = {
 }
 
 const enc = new TextEncoder()
+
+let selTidur: Int32Array | null | undefined
+
+/** Menidurkan thread ini (worker atau Node) tanpa membakar CPU. */
+function tidur(ms: number) {
+  const sampai = Date.now() + ms
+  if (selTidur === undefined) {
+    try {
+      // Memory bersama tetap boleh dibuat walau halaman tidak cross-origin isolated,
+      // sedangkan konstruktor SharedArrayBuffer tidak.
+      const memori = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })
+      selTidur = new Int32Array(memori.buffer)
+    } catch {
+      selTidur = null
+    }
+  }
+  while (Date.now() < sampai) {
+    if (!selTidur) continue
+    try {
+      Atomics.wait(selTidur, 0, 0, Math.max(1, sampai - Date.now()))
+    } catch {
+      selTidur = null
+    }
+  }
+}
 
 export function normalisasi(jalur: string): string {
   const bagian: string[] = []
@@ -52,7 +84,7 @@ export function normalisasi(jalur: string): string {
 
 export class WasiMini {
   private instance: WebAssembly.Instance | null = null
-  private berkas: Map<string, Uint8Array>
+  private berkas: Map<string, Simpul>
   private dir: Set<string>
   private fds: Fd[] = []
   private args: Uint8Array
@@ -68,7 +100,7 @@ export class WasiMini {
     this.dir = new Set(['/'])
     for (const [jalur, isi] of opsi.berkas) {
       const n = normalisasi(jalur)
-      this.berkas.set(n, isi)
+      this.berkas.set(n, { data: isi, milikSendiri: false })
       this.tambahInduk(n)
     }
     this.stdin = enc.encode(opsi.stdin ?? '')
@@ -101,7 +133,7 @@ export class WasiMini {
     // fd 3 = preopen direktori akar, semua jalur absolut dilayani dari sini
     this.fds[3] = { jenis: 'dir', jalur: '/' }
     for (const d of ['/tmp', '/work']) this.tambahDir(d)
-    this.berkas.set('/dev/null', new Uint8Array())
+    this.berkas.set('/dev/null', { data: new Uint8Array(), milikSendiri: true })
     this.tambahInduk('/dev/null')
   }
 
@@ -164,7 +196,7 @@ export class WasiMini {
   }
 
   private tulisFilestat(ptr: number, jalur: string, tipe: number) {
-    const ukuran = this.berkas.get(jalur)?.length ?? 0
+    const ukuran = this.berkas.get(jalur)?.data.length ?? 0
     const sekarang = BigInt(Date.now()) * 1_000_000n
     this.tulisU64(ptr, 1)
     this.tulisU64(ptr + 8, 1)
@@ -256,14 +288,21 @@ export class WasiMini {
             if (f.jenis === 'stdio') {
               f.tulis(potongan)
             } else if (f.jenis === 'berkas') {
-              const perlu = f.posisi + len
-              if (perlu > f.data.length) {
-                const baru = new Uint8Array(perlu)
-                baru.set(f.data)
-                f.data = baru
+              if (f.jalur !== '/dev/null') {
+                // Rlib sysroot (puluhan MB) dipakai ulang di setiap "Jalankan", jadi
+                // isinya baru disalin saat benar-benar ditulisi.
+                const simpul = f.simpul
+                if (f.tambah) f.posisi = simpul.data.length
+                const perlu = f.posisi + len
+                if (perlu > simpul.data.length || !simpul.milikSendiri) {
+                  const baru = new Uint8Array(Math.max(perlu, simpul.data.length))
+                  baru.set(simpul.data)
+                  simpul.data = baru
+                  simpul.milikSendiri = true
+                }
+                simpul.data.set(potongan, f.posisi)
+                f.posisi += len
               }
-              f.data.set(potongan, f.posisi)
-              f.posisi += len
             } else {
               return E.ISDIR
             }
@@ -285,7 +324,7 @@ export class WasiMini {
               sumber = f.baca
               posisi = f.posisi
             } else if (f.jenis === 'berkas') {
-              sumber = f.data
+              sumber = f.simpul.data
               posisi = f.posisi
             } else {
               return E.ISDIR
@@ -304,7 +343,7 @@ export class WasiMini {
           const f = w.fds[fd]
           if (!f) return E.BADF
           if (f.jenis === 'dir') return E.BADF
-          const ukuran = f.jenis === 'berkas' ? f.data.length : f.jenis === 'stdio' ? f.baca.length : 0
+          const ukuran = f.jenis === 'berkas' ? f.simpul.data.length : f.jenis === 'stdio' ? f.baca.length : 0
           let posisi: number
           if (whence === 0) posisi = Number(offset)
           else if (whence === 1) posisi = f.posisi + Number(offset)
@@ -316,10 +355,6 @@ export class WasiMini {
         },
         fd_close(fd: number) {
           if (fd <= 2 || !w.fds[fd]) return E.BADF
-          if (w.fds[fd]!.jenis === 'berkas') {
-            const f = w.fds[fd] as Extract<Fd, { jenis: 'berkas' }>
-            if (f.jalur !== '/dev/null') w.berkas.set(f.jalur, f.data)
-          }
           w.fds[fd] = undefined as unknown as Fd
           return E.SUKSES
         },
@@ -348,8 +383,9 @@ export class WasiMini {
           const f = w.fds[fd]
           if (!f || f.jenis !== 'berkas') return E.BADF
           const baru = new Uint8Array(Number(ukuran))
-          baru.set(f.data.subarray(0, Math.min(f.data.length, baru.length)))
-          f.data = baru
+          baru.set(f.simpul.data.subarray(0, Math.min(f.simpul.data.length, baru.length)))
+          f.simpul.data = baru
+          f.simpul.milikSendiri = true
           return E.SUKSES
         },
         fd_readdir(fd: number, buf: number, bufLen: number, cookie: number, bufused: number): number {
@@ -414,22 +450,45 @@ export class WasiMini {
           _flags: number,
           jalurPtr: number,
           jalurLen: number,
-          _oflags: number,
+          oflags: number,
           _rights: bigint,
           _rightsInh: bigint,
-          _fdflags: number,
+          fdflags: number,
           hasilFd: number,
         ): number {
           const jalur = w.bacaString(jalurPtr, jalurLen)
           const abs = w.resolusi(dirfd, jalur)
           if (abs === null) return E.BADF
-          if (w.berkas.has(abs)) {
-            const isi = w.berkas.get(abs)!
-            const fd = w.bukaBaru({ jenis: 'berkas', jalur: abs, data: isi.slice(), posisi: 0 })
+          const buat = (oflags & 1) !== 0
+          const harusDir = (oflags & 2) !== 0
+          const harusBaru = (oflags & 4) !== 0
+          const kosongkan = (oflags & 8) !== 0
+          if (w.berkas.has(abs) || (buat && !w.dir.has(abs))) {
+            if (w.berkas.has(abs)) {
+              if (harusDir) return E.NOTDIR
+              if (harusBaru) return E.ADA
+            } else {
+              const induk = abs.slice(0, abs.lastIndexOf('/')) || '/'
+              if (!w.dir.has(induk)) return E.NOENT
+              w.berkas.set(abs, { data: new Uint8Array(), milikSendiri: true })
+            }
+            const simpul = w.berkas.get(abs)!
+            if (kosongkan) {
+              simpul.data = new Uint8Array()
+              simpul.milikSendiri = true
+            }
+            const fd = w.bukaBaru({
+              jenis: 'berkas',
+              jalur: abs,
+              simpul,
+              posisi: 0,
+              tambah: (fdflags & 1) !== 0,
+            })
             w.tulisU32(hasilFd, fd)
             return E.SUKSES
           }
           if (w.dir.has(abs)) {
+            if (harusBaru) return E.ADA
             const fd = w.bukaBaru({ jenis: 'dir', jalur: abs })
             w.tulisU32(hasilFd, fd)
             return E.SUKSES
@@ -447,6 +506,9 @@ export class WasiMini {
         path_create_directory(dirfd: number, ptr: number, len: number): number {
           const abs = w.resolusi(dirfd, w.bacaString(ptr, len))
           if (abs === null) return E.BADF
+          if (w.tipeJalur(abs) !== null) return E.ADA
+          const induk = abs.slice(0, abs.lastIndexOf('/')) || '/'
+          if (!w.dir.has(induk)) return E.NOENT
           w.tambahDir(abs)
           return E.SUKSES
         },
@@ -459,7 +521,11 @@ export class WasiMini {
         path_remove_directory(dirfd: number, ptr: number, len: number): number {
           const abs = w.resolusi(dirfd, w.bacaString(ptr, len))
           if (abs === null) return E.BADF
-          if (!w.dir.delete(abs)) return E.NOENT
+          if (!w.dir.has(abs)) return E.NOENT
+          for (const jalur of [...w.berkas.keys(), ...w.dir]) {
+            if (jalur.startsWith(abs + '/')) return E.NOTEMPTY
+          }
+          w.dir.delete(abs)
           return E.SUKSES
         },
         path_rename(dirfd: number, p1: number, l1: number, dirfd2: number, p2: number, l2: number): number {
@@ -487,8 +553,48 @@ export class WasiMini {
         path_readlink(): number {
           return E.INVAL
         },
-        poll_oneoff(): number {
-          return E.NOSYS
+        // Miri menunggu di sini saat semua thread program sedang tidur.
+        poll_oneoff(masuk: number, keluar: number, jumlah: number, hasil: number): number {
+          const LANGGANAN = 48
+          const KEJADIAN = 32
+          const waktu = Date.now()
+          let tunggu = Infinity
+          for (let i = 0; i < jumlah; i++) {
+            const at = masuk + i * LANGGANAN
+            if (w.mem.getUint8(at + 8) !== 0) return E.NOTSUP // hanya jam, tanpa soket
+            const batasMs = Number(w.mem.getBigUint64(at + 24, true)) / 1e6
+            const mutlak = (w.mem.getUint16(at + 40, true) & 1) === 1
+            tunggu = Math.min(tunggu, mutlak ? batasMs - waktu : batasMs)
+          }
+          if (tunggu === Infinity) return E.INVAL
+          tidur(tunggu)
+          const lewat = Date.now() - waktu
+          let selesai = 0
+          for (let i = 0; i < jumlah; i++) {
+            const at = masuk + i * LANGGANAN
+            const batasMs = Number(w.mem.getBigUint64(at + 24, true)) / 1e6
+            const mutlak = (w.mem.getUint16(at + 40, true) & 1) === 1
+            if ((mutlak ? batasMs - waktu : batasMs) > lewat) continue
+            const ke = keluar + selesai * KEJADIAN
+            w.u8.fill(0, ke, ke + KEJADIAN)
+            w.tulisU64(ke, w.mem.getBigUint64(at, true))
+            selesai++
+          }
+          w.tulisU32(hasil, selesai)
+          return E.SUKSES
+        },
+        // Diminta compiler, tetapi tidak ada padanannya di sistem berkas maya ini.
+        fd_fdstat_set_flags(): number {
+          return E.NOTSUP
+        },
+        fd_filestat_set_times(): number {
+          return E.SUKSES
+        },
+        sock_accept(): number {
+          return E.NOTSUP
+        },
+        sock_shutdown(): number {
+          return E.NOTSUP
         },
         sched_yield() {
           return E.SUKSES

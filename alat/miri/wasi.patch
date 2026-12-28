@@ -1,0 +1,473 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,56 +1,9 @@
+ [workspace]
+ resolver = "2"
+-members = [
+-# tidy-alphabetical-start
+-  "compiler/rustc",
+-  "src/build_helper",
+-  "src/rustc-std-workspace/rustc-std-workspace-alloc",
+-  "src/rustc-std-workspace/rustc-std-workspace-core",
+-  "src/rustc-std-workspace/rustc-std-workspace-std",
+-  "src/rustdoc-json-types",
+-  "src/shim_utils",
+-  "src/tools/build-manifest",
+-  "src/tools/bump-stage0",
+-  "src/tools/cargotest",
+-  "src/tools/clippy",
+-  "src/tools/clippy/clippy_dev",
+-  "src/tools/collect-license-metadata",
+-  "src/tools/compiletest",
+-  "src/tools/coverage-dump",
+-  "src/tools/features-status-dump",
+-  "src/tools/generate-copyright",
+-  "src/tools/generate-windows-sys",
+-  "src/tools/html-checker",
+-  "src/tools/jsondocck",
+-  "src/tools/jsondoclint",
+-  "src/tools/linkchecker",
+-  "src/tools/lint-docs",
+-  "src/tools/lld-wrapper",
+-  "src/tools/llvm-bitcode-linker",
+-  "src/tools/miri",
+-  "src/tools/miri/cargo-miri",
+-  "src/tools/miropt-test-tools",
+-  "src/tools/opt-dist",
+-  "src/tools/remote-test-client",
+-  "src/tools/remote-test-server",
+-  "src/tools/replace-version-placeholder",
+-  "src/tools/run-make-support",
+-  "src/tools/rust-installer",
+-  "src/tools/rustdoc",
+-  "src/tools/rustdoc-gui-test",
+-  "src/tools/rustdoc-themes",
+-  "src/tools/rustfmt",
+-  "src/tools/test-float-parse",
+-  "src/tools/tidy",
+-  "src/tools/tier-check",
+-  "src/tools/unicode-table-generator",
+-  "src/tools/unstable-book-gen",
+-  "src/tools/wasm-component-ld",
+-  "src/tools/x",
+-# tidy-alphabetical-end
+-]
++members = ["src/tools/miri"]
+ 
+ exclude = [
++  "library",
+   "build",
+   "compiler/rustc_codegen_cranelift",
+   "compiler/rustc_codegen_gcc",
+@@ -87,3 +40,12 @@
+ # For git dependencies, also add your source to ALLOWED_SOURCES in src/tools/tidy/src/extdeps.rs.
+ #[patch.crates-io]
+ 
++
++[profile.release]
++opt-level = 3
++lto = "thin"
++debug = 0
++strip = true
++panic = "abort"
++codegen-units = 1
++incremental = false
+--- a/compiler/rustc_driver/Cargo.toml
++++ b/compiler/rustc_driver/Cargo.toml
+@@ -4,7 +4,7 @@
+ edition = "2024"
+ 
+ [lib]
+-crate-type = ["dylib"]
++crate-type = ["rlib"]
+ 
+ [dependencies]
+ # tidy-alphabetical-start
+--- a/compiler/rustc_driver_impl/src/lib.rs
++++ b/compiler/rustc_driver_impl/src/lib.rs
+@@ -1425,7 +1425,7 @@
+         };
+         // Don't use a standard datetime format because Windows doesn't support `:` in paths
+         let file_now = jiff::Zoned::now().strftime("%Y-%m-%dT%H_%M_%S");
+-        let pid = std::process::id();
++        let pid = if cfg!(target_os = "wasi") { 1 } else { std::process::id() };
+         path.push(format!("rustc-ice-{file_now}-{pid}.txt"));
+         Some(path)
+     })
+--- a/compiler/rustc_interface/src/interface.rs
++++ b/compiler/rustc_interface/src/interface.rs
+@@ -501,7 +501,18 @@
+             // - Panic, e.g. triggered by `abort_if_errors` or a fatal error.
+             //
+             // We must run `finish_diagnostics` in both cases.
++            #[cfg(target_os = "wasi")]
++            {
++                // SAFETY: only called by `FatalError::raise` while `f` is running, or not at all.
++                let sess: &'static Session = unsafe { &*(&raw const compiler.sess) };
++                rustc_span::fatal_error::BEFORE_EXIT.set(Some(Box::new(move || {
++                    sess.finish_diagnostics();
++                    sess.dcx().flush_delayed();
++                })));
++            }
+             let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&compiler)));
++            #[cfg(target_os = "wasi")]
++            rustc_span::fatal_error::BEFORE_EXIT.take();
+ 
+             compiler.sess.finish_diagnostics();
+ 
+--- a/compiler/rustc_interface/src/util.rs
++++ b/compiler/rustc_interface/src/util.rs
+@@ -179,6 +179,18 @@
+     extra_symbols: &[&'static str],
+     f: F,
+ ) -> R {
++    // No threads on WASI: the stack size is fixed when linking.
++    #[cfg(target_os = "wasi")]
++    {
++        let _ = thread_stack_size;
++        return rustc_span::create_session_globals_then(
++            edition,
++            extra_symbols,
++            Some(sm_inputs),
++            || f(CurrentGcx::new()),
++        );
++    }
++
+     // The "thread pool" is a single spawned thread in the non-parallel
+     // compiler. We run on a spawned thread instead of the main thread (a) to
+     // provide control over the stack size, and (b) to increase similarity with
+--- a/compiler/rustc_metadata/src/host_dylib.rs
++++ b/compiler/rustc_metadata/src/host_dylib.rs
+@@ -1,7 +1,10 @@
++#[cfg(not(target_os = "wasi"))]
+ use std::error::Error;
+ use std::path::Path;
++#[cfg(not(target_os = "wasi"))]
+ use std::time::Duration;
+ 
++#[cfg(not(target_os = "wasi"))]
+ use rustc_fs_util::try_canonicalize;
+ use rustc_proc_macro::bridge::client::Client as ProcMacroClient;
+ use rustc_session::StableCrateId;
+@@ -9,10 +12,12 @@
+ 
+ use crate::locator::CrateError;
+ 
++#[cfg(not(target_os = "wasi"))]
+ fn format_dlopen_err(e: &(dyn std::error::Error + 'static)) -> String {
+     e.sources().map(|e| format!(": {e}")).collect()
+ }
+ 
++#[cfg(not(target_os = "wasi"))]
+ fn attempt_load_dylib(path: &Path) -> Result<libloading::Library, libloading::Error> {
+     #[cfg(target_os = "aix")]
+     if let Some(ext) = path.extension()
+@@ -36,6 +41,7 @@
+     unsafe { libloading::Library::new(path) }
+ }
+ 
++#[cfg(not(target_os = "wasi"))]
+ // On Windows the compiler would sometimes intermittently fail to open the
+ // proc-macro DLL with `Error::LoadLibraryExW`. It is suspected that something in the
+ // system still holds a lock on the file, so we retry a few times before calling it
+@@ -103,6 +109,7 @@
+     }
+ }
+ 
++#[cfg(not(target_os = "wasi"))]
+ pub unsafe fn load_symbol_from_dylib<T: Copy>(
+     path: &Path,
+     sym_name: &str,
+@@ -123,6 +130,18 @@
+     Ok(*sym)
+ }
+ 
++/// WASI has no dynamic linking, so proc macros can not be loaded.
++#[cfg(target_os = "wasi")]
++pub unsafe fn load_symbol_from_dylib<T: Copy>(
++    path: &Path,
++    _sym_name: &str,
++) -> Result<T, DylibError> {
++    Err(DylibError::DlOpen(
++        path.display().to_string(),
++        ": dynamic libraries are not supported on WASI".to_string(),
++    ))
++}
++
+ pub(crate) fn dlsym_proc_macros(
+     path: &Path,
+     stable_crate_id: StableCrateId,
+--- a/compiler/rustc_session/src/filesearch.rs
++++ b/compiler/rustc_session/src/filesearch.rs
+@@ -278,6 +278,9 @@
+ /// is not found, finds sysroot from current rustc_driver dll.
+ pub(crate) fn default_sysroot() -> PathBuf {
+     fn default_from_rustc_driver_dll() -> Result<PathBuf, String> {
++        if cfg!(target_os = "wasi") {
++            return Ok(PathBuf::from("/sysroot"));
++        }
+         let dll = current_dll_path()?;
+ 
+         // `dll` will be in one of the following two:
+--- a/compiler/rustc_span/src/fatal_error.rs
++++ b/compiler/rustc_span/src/fatal_error.rs
+@@ -11,8 +11,24 @@
+ // We don't want to invoke the panic handler and print a backtrace for fatal errors.
+ impl !Send for FatalError {}
+ 
++#[cfg(target_os = "wasi")]
++thread_local! {
++    /// WASI can not unwind, so whatever `run_compiler` would do after catching the panic
++    /// (printing stashed diagnostics and the error count) has to run before exiting.
++    pub static BEFORE_EXIT: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
++        const { std::cell::Cell::new(None) };
++}
++
+ impl FatalError {
+     pub fn raise(self) -> ! {
++        #[cfg(target_os = "wasi")]
++        {
++            if let Some(f) = BEFORE_EXIT.take() {
++                f();
++            }
++            std::process::exit(1)
++        }
++        #[cfg(not(target_os = "wasi"))]
+         std::panic::resume_unwind(Box::new(FatalErrorMarker))
+     }
+ }
+--- a/src/tools/miri/Cargo.toml
++++ b/src/tools/miri/Cargo.toml
+@@ -17,6 +17,26 @@
+ doctest = false # and no doc tests
+ 
+ [dependencies]
++rustc_apfloat = "0.2.0"
++rustc_abi = { path = "../../../compiler/rustc_abi" }
++rustc_ast = { path = "../../../compiler/rustc_ast" }
++rustc_codegen_ssa = { path = "../../../compiler/rustc_codegen_ssa" }
++rustc_const_eval = { path = "../../../compiler/rustc_const_eval" }
++rustc_data_structures = { path = "../../../compiler/rustc_data_structures" }
++rustc_driver = { path = "../../../compiler/rustc_driver" }
++rustc_errors = { path = "../../../compiler/rustc_errors" }
++rustc_hir = { path = "../../../compiler/rustc_hir" }
++rustc_hir_analysis = { path = "../../../compiler/rustc_hir_analysis" }
++rustc_index = { path = "../../../compiler/rustc_index" }
++rustc_interface = { path = "../../../compiler/rustc_interface" }
++rustc_log = { path = "../../../compiler/rustc_log" }
++rustc_metadata = { path = "../../../compiler/rustc_metadata" }
++rustc_middle = { path = "../../../compiler/rustc_middle" }
++rustc_session = { path = "../../../compiler/rustc_session" }
++rustc_span = { path = "../../../compiler/rustc_span" }
++rustc_structures = { path = "../../../compiler/rustc_structures" }
++rustc_symbol_mangling = { path = "../../../compiler/rustc_symbol_mangling" }
++rustc_target = { path = "../../../compiler/rustc_target" }
+ getrandom = { version = "0.4", features = ["std"] }
+ rand = "0.10"
+ smallvec = { version = "1.7", features = ["drain_filter"] }
+@@ -29,6 +49,9 @@
+ serde_json = { version = "1.0", optional = true }
+ mio = { version = "1.1.1", features = ["os-poll", "net"] }
+ 
++[target.'cfg(target_os = "wasi")'.dependencies]
++libc = "0.2"
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+ # native-lib dependencies
+@@ -59,9 +82,6 @@
+ # See https://github.com/rust-analyzer/rust-analyzer/pull/7891
+ rustc_private = true
+ 
+-[[test]]
+-name = "ui"
+-harness = false
+ 
+ [features]
+ default = ["stack-cache", "native-lib"]
+--- a/src/tools/miri/src/bin/miri.rs
++++ b/src/tools/miri/src/bin/miri.rs
+@@ -202,6 +202,11 @@
+         if let Err(return_code) = res {
+             tcx.dcx().abort_if_errors();
+             exit(return_code.get())
++        } else if cfg!(target_os = "wasi") {
++            // Skip writing metadata nobody will read.
++            tcx.sess.finish_diagnostics();
++            tcx.dcx().abort_if_errors();
++            exit(0)
+         } else {
+             // We want to continue here so rustc can do its usual shutdown and finalize the
+             // incremental session. Our custom codegen backend ensures nothing actually happens.
+--- a/src/tools/miri/src/concurrency/blocking_io.rs
++++ b/src/tools/miri/src/concurrency/blocking_io.rs
+@@ -322,6 +322,12 @@
+     fn poll_and_unblock(&mut self, timeout: Option<Duration>) -> InterpResult<'tcx> {
+         let this = self.eval_context_mut();
+ 
++        // There are no sockets on WASI, so a non-blocking poll never finds anything. This runs
++        // for every shimmed function, which makes skipping it worthwhile.
++        if cfg!(target_os = "wasi") && timeout == Some(Duration::ZERO) {
++            return interp_ok(());
++        }
++
+         match BlockingIoManager::poll(this, timeout)? {
+             Ok(_) => interp_ok(()),
+             // We can ignore errors originating from interrupts; that's just a spurious wakeup.
+--- a/src/tools/miri/src/shims/env.rs
++++ b/src/tools/miri/src/shims/env.rs
+@@ -106,7 +106,7 @@
+     /// Get the process identifier.
+     fn get_pid(&self) -> u32 {
+         let this = self.eval_context_ref();
+-        if this.machine.communicate() { std::process::id() } else { 1000 }
++        if this.machine.communicate() && !cfg!(target_os = "wasi") { std::process::id() } else { 1000 }
+     }
+ 
+     /// Get an "OS" thread ID for any thread.
+--- a/src/tools/miri/src/shims/io_error.rs
++++ b/src/tools/miri/src/shims/io_error.rs
+@@ -110,7 +110,7 @@
+ };
+ // On Unix hosts are can avoid round-tripping via `ErrorKind`, which can preserve more
+ // details and leads to nicer output in `strerror_r`.
+-#[cfg(unix)]
++#[cfg(any(unix, target_os = "wasi"))]
+ const UNIX_ERRNO_TABLE: &[(&str, libc::c_int)] = &[
+     ("E2BIG", libc::E2BIG),
+     ("EACCES", libc::EACCES),
+@@ -182,6 +182,7 @@
+     ("EPROTOTYPE", libc::EPROTOTYPE),
+     ("ERANGE", libc::ERANGE),
+     ("EROFS", libc::EROFS),
++    #[cfg(unix)]
+     ("ESOCKTNOSUPPORT", libc::ESOCKTNOSUPPORT),
+     ("ESPIPE", libc::ESPIPE),
+     ("ESRCH", libc::ESRCH),
+@@ -350,7 +351,7 @@
+         if target.families.iter().any(|f| f == "unix") {
+             // If the host is also Unix, we can use the raw OS error and avoid a potentially lossy
+             // trip through `ErrorKind`.
+-            #[cfg(unix)]
++            #[cfg(any(unix, target_os = "wasi"))]
+             if let Some(host_errno) = err.raw_os_error() {
+                 for &(name, errno) in UNIX_ERRNO_TABLE {
+                     if host_errno == errno {
+@@ -395,7 +396,7 @@
+             // If the host is also unix, we try to translate the errno directly.
+             // That lets us use `Error::from_raw_os_error`, which has a much better `Display`
+             // impl than what we get by going through `ErrorKind`.
+-            #[cfg(unix)]
++            #[cfg(any(unix, target_os = "wasi"))]
+             for &(name, errno) in UNIX_ERRNO_TABLE {
+                 if target_errnum == this.eval_libc_i32(name) {
+                     return interp_ok(Some(io::Error::from_raw_os_error(errno)));
+--- a/src/tools/miri/src/shims/os_str.rs
++++ b/src/tools/miri/src/shims/os_str.rs
+@@ -2,6 +2,8 @@
+ use std::ffi::{OsStr, OsString};
+ #[cfg(unix)]
+ use std::os::unix::ffi::{OsStrExt, OsStringExt};
++#[cfg(target_os = "wasi")]
++use std::os::wasi::ffi::{OsStrExt, OsStringExt};
+ #[cfg(windows)]
+ use std::os::windows::ffi::{OsStrExt, OsStringExt};
+ use std::path::{Path, PathBuf};
+@@ -17,11 +19,11 @@
+     TargetToHost,
+ }
+ 
+-#[cfg(unix)]
++#[cfg(any(unix, target_os = "wasi"))]
+ pub fn bytes_to_os_str<'tcx>(bytes: &[u8]) -> InterpResult<'tcx, &OsStr> {
+     interp_ok(OsStr::from_bytes(bytes))
+ }
+-#[cfg(not(unix))]
++#[cfg(not(any(unix, target_os = "wasi")))]
+ pub fn bytes_to_os_str<'tcx>(bytes: &[u8]) -> InterpResult<'tcx, &OsStr> {
+     // We cannot use `from_encoded_bytes_unchecked` here since we can't trust `bytes`.
+     let s = std::str::from_utf8(bytes)
+--- a/src/tools/miri/src/shims/unix/foreign_items.rs
++++ b/src/tools/miri/src/shims/unix/foreign_items.rs
+@@ -97,6 +97,11 @@
+         let buflen = this.read_target_usize(buflen)?;
+         let error = this.try_errnum_to_io_error(errnum)?;
+         let formatted = match error {
++            // The host errno is meaningless to the program, so drop the " (os error N)" suffix.
++            Some(err) if cfg!(target_os = "wasi") => {
++                let text = err.to_string();
++                text.split(" (os error").next().unwrap().to_owned()
++            }
+             Some(err) => format!("{err}"),
+             None => format!("<unknown errnum in strerror_r: {errnum}>"),
+         };
+--- a/src/tools/miri/src/shims/unix/fs.rs
++++ b/src/tools/miri/src/shims/unix/fs.rs
+@@ -623,6 +623,11 @@
+             std::os::unix::fs::symlink(src, dst)
+         }
+ 
++        #[cfg(target_os = "wasi")]
++        fn create_link(_src: &Path, _dst: &Path) -> std::io::Result<()> {
++            Err(ErrorKind::Unsupported.into())
++        }
++
+         #[cfg(windows)]
+         fn create_link(src: &Path, dst: &Path) -> std::io::Result<()> {
+             use std::os::windows::fs;
+--- a/src/tools/miri/src/shims/unix/tcp_socket.rs
++++ b/src/tools/miri/src/shims/unix/tcp_socket.rs
+@@ -308,7 +308,7 @@
+ 
+         match *state {
+             SocketState::Bound(socket_addr) =>
+-                match TcpListener::bind(socket_addr) {
++                match host_bind(socket_addr) {
+                     Ok(listener) => {
+                         *state = SocketState::Listening(listener);
+                         drop(state);
+@@ -410,7 +410,7 @@
+ 
+         // This begins establishing the connection, but does not block until the stream is fully connected.
+         // We deal with that below.
+-        match TcpStream::connect(address) {
++        match host_connect(address) {
+             Ok(stream) => {
+                 *self.state.borrow_mut() = SocketState::Connecting(stream);
+ 
+@@ -1573,3 +1573,24 @@
+         self.io_readiness.borrow_mut()
+     }
+ }
++
++#[cfg(not(target_os = "wasi"))]
++fn host_bind(address: SocketAddr) -> std::io::Result<TcpListener> {
++    TcpListener::bind(address)
++}
++
++#[cfg(not(target_os = "wasi"))]
++fn host_connect(address: SocketAddr) -> std::io::Result<TcpStream> {
++    TcpStream::connect(address)
++}
++
++// WASI preview 1 can neither bind nor connect sockets.
++#[cfg(target_os = "wasi")]
++fn host_bind(_address: SocketAddr) -> std::io::Result<TcpListener> {
++    Err(std::io::ErrorKind::PermissionDenied.into())
++}
++
++#[cfg(target_os = "wasi")]
++fn host_connect(_address: SocketAddr) -> std::io::Result<TcpStream> {
++    Err(std::io::ErrorKind::PermissionDenied.into())
++}
+--- a/src/tools/miri/src/shims/windows/foreign_items.rs
++++ b/src/tools/miri/src/shims/windows/foreign_items.rs
+@@ -27,7 +27,7 @@
+     interp_ok(path::absolute(path))
+ }
+ 
+-#[cfg(unix)]
++#[cfg(any(unix, target_os = "wasi"))]
+ #[expect(clippy::get_first, clippy::arithmetic_side_effects)]
+ fn win_get_full_path_name<'tcx>(path: &Path) -> InterpResult<'tcx, io::Result<PathBuf>> {
+     use std::sync::LazyLock;
