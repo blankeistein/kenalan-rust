@@ -1,8 +1,18 @@
 import { useEffect } from 'react'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, XIcon } from 'lucide-react'
+import { cn } from 'cn'
+import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
+import { Progress, ProgressLabel } from '@/components/ui/progress'
+import { Toggle } from '@/components/ui/toggle'
+import { Typography } from '@/components/ui/typography'
 import type { Bab } from '../content/types'
 import { babBerikutnya, babSebelumnya } from '../content'
-import { Prose, Inline } from './Prose'
-import { Icon } from './Icon'
+import { Inline, judulPolos } from './Inline'
+import { Prose } from './Prose'
+import { Remah } from './Remah'
 
 type Props = {
   chapter: Bab
@@ -12,10 +22,6 @@ type Props = {
   skorKuis?: number
   onTandai: () => void
   onTandaiSub: (id: string) => void
-  onSeksi: (id: string) => void
-  onBuka: (slug: string, sub?: string) => void
-  onBeranda: () => void
-  onToast: (pesan: string) => void
 }
 
 export function LessonPage({
@@ -26,10 +32,6 @@ export function LessonPage({
   skorKuis,
   onTandai,
   onTandaiSub,
-  onSeksi,
-  onBuka,
-  onBeranda,
-  onToast,
 }: Props) {
   const sebelum = babSebelumnya(chapter.slug)
   const sesudah = babBerikutnya(chapter.slug)
@@ -44,183 +46,189 @@ export function LessonPage({
   const jumlahSelesai = chapter.sections.filter((s) => subSelesai[s.id]).length
 
   return (
-    <article className="content-inner">
-      <nav className="breadcrumb" aria-label="Remah roti">
-        <button onClick={onBeranda}>Beranda</button>
-        <Icon name="chevronRight" size={12} />
-        <span>Bab {chapter.number}</span>
-        <Icon name="chevronRight" size={12} />
-        <span>{chapter.level}</span>
-      </nav>
+    <article className="mx-auto w-full max-w-3xl px-4 pt-2 pb-24 sm:px-6">
+      <Remah langkah={[{ nama: `Bab ${chapter.number}` }]} />
 
-      <header className="lesson-head">
-        <h1>
-          <Inline text={chapter.title} />
-        </h1>
-        <p className="lesson-lead">
-          <Inline text={chapter.subtitle} />
-        </p>
-        <div className="meta-row">
-          <span className="chip chip--primary">
-            <Icon name="book" size={14} /> Bab {chapter.number}
-          </span>
-          <span className="chip chip--tonal">{chapter.level}</span>
-          <span className="chip chip--tonal">{chapter.minutes} menit</span>
-          <span className="chip chip--tonal">{chapter.jumlahSubBab} sub-bab</span>
-          <span className="chip chip--tonal">{chapter.jumlahKode} contoh kode</span>
-          <a className="chip chip--tonal" href={kuisHref}>
-            {chapter.quiz.length} soal kuis
-          </a>
+      <header className="mt-6">
+        <Typography variant="h1">
+          <Inline text={chapter.title} polos />
+        </Typography>
+        <Typography variant="lead" className="mt-3">
+          <Inline text={chapter.subtitle} polos />
+        </Typography>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{chapter.level}</Badge>
+          <Badge variant="outline">{chapter.minutes} menit</Badge>
+          <Badge variant="outline">{chapter.jumlahKode} contoh kode</Badge>
           {skorKuis !== undefined ? (
-            <span className="chip chip--tertiary">
-              <Icon name="target" size={14} /> Skor kuis {skorKuis}/{chapter.quiz.length}
-            </span>
+            <Badge variant="pop">
+              Skor kuis {skorKuis}/{chapter.quiz.length}
+            </Badge>
           ) : null}
           {selesai ? (
-            <span className="chip chip--tertiary">
-              <Icon name="check" size={14} /> Selesai
-            </span>
+            <Badge>
+              <CheckIcon aria-hidden /> Selesai
+            </Badge>
           ) : null}
         </div>
       </header>
 
-      <section className="goals">
-        <h2>Setelah bab ini kamu bisa</h2>
-        <ul>
+      <section className="mt-10" aria-labelledby="tujuan-judul">
+        <h2 id="tujuan-judul" className="text-xl font-extrabold">
+          Setelah bab ini kamu bisa
+        </h2>
+        <ul className="mt-4 grid gap-3">
           {chapter.goals.map((g, i) => (
-            <li key={i}>
-              <Inline text={g} />
+            <li key={i} className="flex gap-3 leading-relaxed">
+              <CheckIcon aria-hidden className="mt-0.5 size-5 shrink-0 stroke-[3.5] text-primary-text" />
+              <span>
+                <Inline text={g} />
+              </span>
             </li>
           ))}
         </ul>
       </section>
 
-      <nav className="toc" aria-label={`Isi bab ${chapter.number}`}>
-        <div className="toc__head">
-          <h2>Isi bab</h2>
-          <span className="toc__progres">
-            {jumlahSelesai}/{chapter.jumlahSubBab} sub-bab selesai
-          </span>
-        </div>
-        <ol className="toc__list">
-          {chapter.sections.map((seksi) => (
-            <li key={seksi.id}>
-              <a
-                className={`toc__item${sub === seksi.id ? ' toc__item--aktif' : ''}`}
-                href={`#/bab/${chapter.slug}/${seksi.id}`}
-                onClick={(e) => {
-                  e.preventDefault()
-                  onSeksi(seksi.id)
-                }}
-              >
-                <span className="toc__num">{seksi.number}</span>
-                <span className="toc__title">
-                  <Inline text={seksi.title} />
-                </span>
-                {subSelesai[seksi.id] ? (
-                  <span className="toc__cek" aria-label="Sudah selesai">
-                    <Icon name="check" size={16} />
-                  </span>
-                ) : null}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <Card className="mt-10 gap-4">
+        <CardHeader>
+          <CardTitle>
+            <h2>Isi bab</h2>
+          </CardTitle>
+          <Progress value={(jumlahSelesai / chapter.jumlahSubBab) * 100} className="mt-2">
+            <ProgressLabel className="text-muted-foreground">
+              {jumlahSelesai} dari {chapter.jumlahSubBab} sub-bab selesai
+            </ProgressLabel>
+          </Progress>
+        </CardHeader>
+        <CardContent className="px-3">
+          <nav aria-label={`Isi bab ${chapter.number}`}>
+            <ol className="grid gap-x-2 sm:grid-cols-2">
+              {chapter.sections.map((seksi) => (
+                <li key={seksi.id}>
+                  <Item
+                    size="xs"
+                    className="h-full flex-nowrap text-base"
+                    render={
+                      <a
+                        href={`#/bab/${chapter.slug}/${seksi.id}`}
+                        aria-current={sub === seksi.id ? 'location' : undefined}
+                      />
+                    }
+                  >
+                    <span
+                      className={cn(
+                        'grid h-7 min-w-11 shrink-0 place-items-center rounded-full px-2 text-sm font-extrabold tabular-nums',
+                        subSelesai[seksi.id]
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {subSelesai[seksi.id] ? (
+                        <CheckIcon aria-label="Selesai" className="size-4 stroke-[3.5]" />
+                      ) : (
+                        seksi.number
+                      )}
+                    </span>
+                    <span className="leading-snug font-bold">
+                      <Inline text={seksi.title} polos />
+                    </span>
+                  </Item>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </CardContent>
+      </Card>
 
-      {chapter.sections.map((seksi) => (
-        <section className="sub-bab" id={`sub-${seksi.id}`} key={seksi.id}>
-          <div className="sub-bab__head">
-            <h2 className="sub-bab__judul">
-              <span className="sub-bab__num">{seksi.number}</span>
-              <Inline text={seksi.title} />
-            </h2>
-            <button
-              className={`chip chip--tonal sub-bab__tandai${
-                subSelesai[seksi.id] ? ' sub-bab__tandai--selesai' : ''
-              }`}
-              aria-pressed={Boolean(subSelesai[seksi.id])}
-              onClick={() => onTandaiSub(seksi.id)}
+      {chapter.sections.map((seksi) => {
+        const ditandai = Boolean(subSelesai[seksi.id])
+        return (
+          <section className="scroll-mt-6 pt-16" id={`sub-${seksi.id}`} key={seksi.id}>
+            <Typography variant="h2" className="mb-6 text-2xl sm:text-3xl">
+              <span className="me-2.5 text-primary-text tabular-nums">{seksi.number}</span>
+              <Inline text={seksi.title} polos />
+            </Typography>
+            <Prose blocks={seksi.blocks} />
+            <Toggle
+              variant="outline"
+              size="sm"
+              className="mt-8 px-4"
+              pressed={ditandai}
+              onPressedChange={() => onTandaiSub(seksi.id)}
+              aria-label={`Tandai sub-bab ${seksi.number}, ${judulPolos(seksi.title)}, selesai`}
             >
-              <Icon name="check" size={14} />
-              {subSelesai[seksi.id] ? 'Selesai' : 'Tandai'}
-            </button>
-          </div>
-          <Prose blocks={seksi.blocks} onToast={onToast} />
-        </section>
-      ))}
+              <CheckIcon />
+              {ditandai ? `${seksi.number} selesai` : `Tandai ${seksi.number} selesai`}
+            </Toggle>
+          </section>
+        )
+      })}
 
-      <section className="card card--filled quiz-cta" aria-labelledby="kuis-cta-judul">
-        <div className="quiz-cta__copy">
-          <strong id="kuis-cta-judul">Uji bab ini dengan kuis</strong>
-          <p>
-            {chapter.quiz.length} soal pilihan ganda, satu soal per layar. Tiap jawaban langsung
-            dijelaskan, jadi kamu tahu bagian mana yang perlu dibaca ulang.
+      <section
+        aria-labelledby="kuis-cta-judul"
+        className="squish-edge mt-20 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-[calc(var(--radius)*1.35)] bg-pop p-6 text-pop-foreground [--edge:var(--pop-edge)]"
+      >
+        <div className="min-w-64 flex-1">
+          <h2 id="kuis-cta-judul" className="text-2xl font-extrabold">
+            Uji bab ini dengan kuis
+          </h2>
+          <p className="mt-1.5 leading-relaxed text-pretty">
+            {chapter.quiz.length} soal pilihan ganda. Tiap jawaban langsung dijelaskan, jadi kamu
+            tahu bagian mana yang perlu dibaca ulang.
             {skorKuis !== undefined
-              ? ` Skor terakhirmu ${skorKuis} dari ${chapter.quiz.length}.`
+              ? ` Skor terbaikmu ${skorKuis} dari ${chapter.quiz.length}.`
               : ''}
           </p>
         </div>
-        <div className="quiz-cta__aksi">
-          <a className="btn btn--filled" href={kuisHref}>
-            <Icon name="quiz" size={18} /> Mulai kuis
-          </a>
-          <a
-            className="btn btn--outlined"
-            href={kuisHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Buka tab baru<span className="sr-only">: kuis bab {chapter.number}</span>
-          </a>
-        </div>
+        <a className={cn(buttonVariants({ size: 'lg' }), 'mb-(--depth)')} href={kuisHref}>
+          Mulai kuis
+        </a>
       </section>
 
-      <div className="card card--filled" style={{ marginTop: 16 }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div>
-            <strong>{selesai ? 'Bab ini sudah ditandai selesai' : 'Sudah paham bab ini?'}</strong>
-            <p className="muted" style={{ font: 'var(--md-body-medium)' }}>
-              Tandai selesai untuk melacak progres di beranda dan daftar bab.
-            </p>
-          </div>
-          <button
-            className={`btn ${selesai ? 'btn--outlined' : 'btn--filled'}`}
-            onClick={onTandai}
-          >
-            <Icon name={selesai ? 'close' : 'check'} size={18} />
-            {selesai ? 'Batalkan tanda' : 'Tandai selesai'}
-          </button>
+      <Card className="mt-8 flex-row flex-wrap items-center gap-x-8 gap-y-4 px-6">
+        <div className="min-w-64 flex-1">
+          <h2 className="text-xl leading-tight font-extrabold">
+            {selesai ? 'Bab ini sudah ditandai selesai' : 'Sudah paham bab ini?'}
+          </h2>
+          <p className="mt-1 text-muted-foreground">
+            Tandai selesai untuk melacak progres di beranda dan daftar bab.
+          </p>
         </div>
-      </div>
+        <Button className="mb-(--depth)" variant={selesai ? 'outline' : 'default'} onClick={onTandai}>
+          {selesai ? <XIcon /> : <CheckIcon />}
+          {selesai ? 'Batalkan tanda' : 'Tandai selesai'}
+        </Button>
+      </Card>
 
-      <nav className="lesson-nav" aria-label="Navigasi bab">
+      <nav className="mt-12 grid gap-5 sm:grid-cols-2" aria-label="Navigasi bab">
         {sebelum ? (
-          <button className="lesson-nav__btn" onClick={() => onBuka(sebelum.slug)}>
-            <span className="lesson-nav__label">← Sebelumnya</span>
-            <span className="lesson-nav__title">
-              <Inline text={sebelum.title} />
-            </span>
-          </button>
-        ) : (
-          <span />
-        )}
-        {sesudah ? (
-          <button
-            className="lesson-nav__btn lesson-nav__btn--next"
-            onClick={() => onBuka(sesudah.slug)}
+          <Item
+            variant="outline"
+            className="flex-nowrap"
+            render={<a href={`#/bab/${sebelum.slug}`} />}
           >
-            <span className="lesson-nav__label">Berikutnya →</span>
-            <span className="lesson-nav__title">
-              <Inline text={sesudah.title} />
-            </span>
-          </button>
-        ) : (
-          <button className="lesson-nav__btn lesson-nav__btn--next" onClick={onBeranda}>
-            <span className="lesson-nav__label">Selesai</span>
-            <span className="lesson-nav__title">Kembali ke beranda</span>
-          </button>
-        )}
+            <ArrowLeftIcon aria-hidden className="size-5 shrink-0 stroke-[2.75]" />
+            <ItemContent>
+              <ItemDescription>Sebelumnya</ItemDescription>
+              <ItemTitle className="block">
+                <Inline text={sebelum.title} polos />
+              </ItemTitle>
+            </ItemContent>
+          </Item>
+        ) : null}
+        <Item
+          variant="outline"
+          className="flex-nowrap text-end sm:col-start-2"
+          render={<a href={sesudah ? `#/bab/${sesudah.slug}` : '#/'} />}
+        >
+          <ItemContent className="items-end">
+            <ItemDescription>{sesudah ? 'Berikutnya' : 'Selesai'}</ItemDescription>
+            <ItemTitle className="block">
+              {sesudah ? <Inline text={sesudah.title} polos /> : 'Kembali ke beranda'}
+            </ItemTitle>
+          </ItemContent>
+          <ArrowRightIcon aria-hidden className="size-5 shrink-0 stroke-[2.75]" />
+        </Item>
       </nav>
     </article>
   )

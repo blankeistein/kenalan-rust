@@ -1,13 +1,22 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { CheckIcon, CopyIcon, FileCodeIcon, TerminalIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  CodeBlock as Bingkai,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from '@/components/ui/code-block'
+import { toast } from '@/components/ui/toast'
 import { highlight } from '../lib/highlight'
-import { Icon } from './Icon'
 
 type Props = {
   code: string
   lang?: string
   title?: string
   output?: string
-  onToast?: (pesan: string) => void
+  className?: string
 }
 
 const labelLang: Record<string, string> = {
@@ -46,43 +55,55 @@ async function tulisKeClipboard(teks: string): Promise<boolean> {
   }
 }
 
-export function CodeBlock({ code, lang = 'rust', title, output, onToast }: Props) {
+export function CodeBlock({ code, lang = 'rust', title, output, className }: Props) {
   const [copied, setCopied] = useState(false)
   const html = useMemo(() => highlight(code.trimEnd(), lang), [code, lang])
+  const label = labelLang[lang] ?? lang
+  const Ikon = lang === 'bash' ? TerminalIcon : FileCodeIcon
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
 
   async function copy() {
-    const berhasil = await tulisKeClipboard(code)
-    if (berhasil) {
+    if (await tulisKeClipboard(code)) {
       setCopied(true)
-      onToast?.('Kode disalin ke clipboard')
-      window.setTimeout(() => setCopied(false), 1600)
+      toast.add({ title: 'Kode disalin ke clipboard', type: 'success', timeout: 2200 })
     } else {
-      onToast?.('Browser menolak akses clipboard')
+      toast.add({ title: 'Browser menolak akses clipboard', type: 'error' })
     }
   }
 
   return (
-    <figure className="code-block">
-      <div className="code-block__head">
-        <span className="code-block__dot" />
-        <span className="code-block__title">{title ?? labelLang[lang] ?? 'kode'}</span>
-        <span className="code-block__lang">{labelLang[lang] ?? lang}</span>
-        <button className="code-block__copy" onClick={copy} aria-label="Salin kode">
-          <Icon name={copied ? 'check' : 'copy'} size={14} />
-          {copied ? 'Tersalin' : 'Salin'}
-        </button>
-      </div>
-      <pre>
-        <code className={`hljs language-${lang}`} dangerouslySetInnerHTML={{ __html: html }} />
-      </pre>
+    <Bingkai role="figure" aria-label={title ?? `Kode ${label}`} className={className}>
+      <CodeBlockHeader>
+        <CodeBlockTitle>
+          <Ikon />
+          <span className="truncate">{title ?? label}</span>
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          {title && title.toLowerCase() !== label ? (
+            <span className="text-sm font-bold text-muted-foreground max-sm:hidden">{label}</span>
+          ) : null}
+          <Button variant="outline" size="sm" className="px-3.5" onClick={copy}>
+            {copied ? <CheckIcon /> : <CopyIcon />}
+            {copied ? 'Tersalin' : 'Salin'}
+          </Button>
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockContent>
+        <span className="whitespace-pre" dangerouslySetInnerHTML={{ __html: html }} />
+      </CodeBlockContent>
       {output ? (
-        <div className="code-block__output">
-          <div className="code-block__output-label">Keluaran</div>
-          <pre>
-            <code>{output}</code>
-          </pre>
+        <div className="border-t-2 border-border bg-muted">
+          <p className="px-(--code-x) pt-3 text-xs font-bold text-muted-foreground">Keluaran</p>
+          <CodeBlockContent className="pt-1.5">
+            <span className="whitespace-pre">{output}</span>
+          </CodeBlockContent>
         </div>
       ) : null}
-    </figure>
+    </Bingkai>
   )
 }

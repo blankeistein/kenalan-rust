@@ -1,0 +1,212 @@
+/* Tema Squish UI (https://github.com/blankeistein/squish-ui), dibuat oleh generatePalette-nya:
+   warna utama teal #0b7261 dan warna kedua kuning #ffc832, keduanya dari rust-lang.org,
+   dengan label "auto" supaya teks di atas tombol selalu minimal 4.5:1.
+   Untuk ganti warna: buka playground Squish UI, matikan "White labels", pilih "Copy theme",
+   lalu ganti blok :root dan .dark di bawah. */
+
+:root {
+  --radius: 18px;
+  --depth: 5px;
+  --depth-sm: calc(var(--depth) * 0.6);
+  --ease-squish: linear(0, 0.45 10%, 1.14 28%, 1.05 42%, 0.97 56%, 1.01 74%, 1);
+  --ease-release: linear(0, 0.62 9%, 1 17%, 1.3 30%, 1.12 42%, 0.92 56%, 0.98 68%, 1.03 80%, 1);
+  --background: #e3f9f3;
+  --foreground: #002e26;
+  --card: #fbfefd;
+  --card-foreground: #002e26;
+  --card-edge: #afd8cd;
+  --popover: #fbfefd;
+  --popover-foreground: #002e26;
+  --primary: #0b7261;
+  --primary-foreground: #ffffff;
+  --primary-edge: #02473b;
+  --primary-text: #0b7261;
+  --pop: #ffc832;
+  --pop-foreground: #322400;
+  --pop-edge: #cb9d13;
+  --secondary: #f6dfac;
+  --secondary-foreground: #002e26;
+  --secondary-edge: #d6b360;
+  --muted: #d4efe7;
+  --muted-foreground: #406a60;
+  --accent: #d4efe7;
+  --accent-foreground: #002e26;
+  --destructive: #d72630;
+  --destructive-foreground: #ffffff;
+  --destructive-edge: #990116;
+  --destructive-text: #cd1526;
+  --success: #17a750;
+  --success-foreground: #0c2e16;
+  --success-edge: #007835;
+  --warning: #ec7c0e;
+  --warning-foreground: #3c1d05;
+  --warning-edge: #b05a02;
+  --border: #afd8cd;
+  --input: #109f88;
+  --off: #609589;
+  --ring: #0b7261;
+  --chart-1: #0b7261;
+  --chart-2: #cfa512;
+  --chart-3: #e95ab4;
+  --chart-4: #9084ff;
+  --chart-5: #12b382;
+}
+
+.dark {
+  --background: #031d18;
+  --foreground: #e9f5f1;
+  --card: #0a2d26;
+  --card-foreground: #e9f5f1;
+  --card-edge: #1c4c42;
+  --popover: #0a2d26;
+  --popover-foreground: #e9f5f1;
+  --primary: #207e6c;
+  --primary-foreground: #ffffff;
+  --primary-edge: #005345;
+  --primary-text: #52a996;
+  --pop: #ffc832;
+  --pop-foreground: #322400;
+  --pop-edge: #cb9d13;
+  --secondary: #1c5247;
+  --secondary-foreground: #e9f5f1;
+  --secondary-edge: #01372d;
+  --muted: #123830;
+  --muted-foreground: #9dc0b7;
+  --accent: #123830;
+  --accent-foreground: #e9f5f1;
+  --destructive: #d72630;
+  --destructive-foreground: #ffffff;
+  --destructive-edge: #990116;
+  --destructive-text: #ff6b65;
+  --success: #17a750;
+  --success-foreground: #0c2e16;
+  --success-edge: #007835;
+  --warning: #ec7c0e;
+  --warning-foreground: #3c1d05;
+  --warning-edge: #b05a02;
+  --border: #1c4c42;
+  --input: #03a38b;
+  --off: #497d71;
+  --ring: #207e6c;
+  --chart-1: #207e6c;
+  --chart-2: #cfa512;
+  --chart-3: #e95ab4;
+  --chart-4: #9084ff;
+  --chart-5: #14cc61;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-card-edge: var(--card-edge);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-edge: var(--primary-edge);
+  --color-primary-text: var(--primary-text);
+  --color-pop: var(--pop);
+  --color-pop-foreground: var(--pop-foreground);
+  --color-pop-edge: var(--pop-edge);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-edge: var(--secondary-edge);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-edge: var(--destructive-edge);
+  --color-destructive-text: var(--destructive-text);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-edge: var(--success-edge);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-edge: var(--warning-edge);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-off: var(--off);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@keyframes squish-slide {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 300%;
+  }
+}
+@keyframes squish-hop {
+  0%, 60%, 100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -90%;
+  }
+}
+@keyframes squish-flicker {
+  0%, 100% {
+    scale: 1 1;
+    rotate: -1.5deg;
+  }
+  30% {
+    scale: 0.96 1.06;
+    rotate: 1.5deg;
+  }
+  60% {
+    scale: 1.04 0.95;
+    rotate: 0deg;
+  }
+}
+@keyframes squish-wiggle {
+  0%, 72%, 100% {
+    rotate: 0deg;
+  }
+  76%, 84%, 92% {
+    rotate: -4deg;
+  }
+  80%, 88%, 96% {
+    rotate: 4deg;
+  }
+}
+@utility squish-edge {
+  box-shadow: 0 var(--depth) 0 0 var(--edge);
+}
+@utility squish-latched {
+  translate: 0 calc(var(--depth) / 2);
+  box-shadow: 0 calc(var(--depth) / 2) 0 0 var(--edge);
+}
+@utility squish {
+  position: relative;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 var(--depth) 0 0 var(--edge);
+  transition: translate 340ms var(--ease-release), scale 340ms var(--ease-release), box-shadow 340ms var(--ease-release), background-color 120ms, filter 120ms;
+  &:is([data-press=down], :active:not([data-press]), :active:focus-visible):not(:disabled, [data-disabled]) {
+    translate: 0 var(--depth);
+    scale: var(--squish-x, 1.03) var(--squish-y, 0.92);
+    box-shadow: 0 0 0 0 var(--edge);
+    transition: none;
+  }
+  &:is([data-press=down], :active:not([data-press]), :active:focus-visible):not(:disabled, [data-disabled])::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--depth) * -2) 0 auto;
+    height: calc(var(--depth) * 2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    --squish-x: 1 !important;
+    --squish-y: 1 !important;
+    transition: none;
+  }
+}

@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
+import { CheckIcon, FileCodeIcon, PlayIcon, TerminalIcon, TriangleAlertIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from '@/components/ui/code-block'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Progress, ProgressLabel } from '@/components/ui/progress'
+import { Spinner } from '@/components/ui/spinner'
+import { Typography } from '@/components/ui/typography'
 import { MesinRust, type HasilJalan, type KemajuanMuat } from '../lib/miri'
-import { Icon } from './Icon'
 import { CodeEditor } from './CodeEditor'
 import { ambilDraf } from '../lib/draf'
 
@@ -168,62 +181,51 @@ export function Playground() {
   const salahKompilasi = hasil ? /^error(\[|:)/m.test(hasil.stderr) : false
 
   return (
-    <div className="pg">
-      <header className="pg__head">
-        <div className="chip chip--tonal">
-          <Icon name="code" size={14} />
-          WebAssembly · rustc + Miri
-          {sumberMuat === null ? null : sumberMuat ? ' · dari cache' : ' · baru diunduh'}
-        </div>
-        <h1 className="pg__title">Editor kode</h1>
-        <p className="pg__lead">
+    <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-24 sm:px-6">
+      <header>
+        <Typography variant="h1">Editor kode</Typography>
+        <Typography variant="lead" className="mt-3 max-w-3xl text-lg">
           Tulis kode Rust, lalu tekan Jalankan. Kompiler asli (rustc + Miri) berjalan di dalam
-          browser — tidak ada kode yang dikirim ke server.
-        </p>
+          browser, jadi tidak ada kode yang dikirim ke server.
+        </Typography>
       </header>
 
-      <div className="pg__toolbar">
-        <label className="pg__pilih">
-          <span className="pg__pilih-label">Contoh</span>
-          <select
-            value={indeksContoh}
-            onChange={(e) => {
-              const i = Number(e.target.value)
-              setIndeksContoh(i)
-              setDariLatihan(null)
-              setKode(CONTOH_RUST[i]!.kode)
-              setHasil(null)
-              setGalat(null)
-            }}
-          >
-            {indeksContoh < 0 ? <option value={-1}>Dari latihan</option> : null}
-            {CONTOH_RUST.map((c, i) => (
-              <option key={c.nama} value={i}>
-                {c.nama}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button className="btn btn--filled btn--sm pg__jalan" onClick={jalankan} disabled={sibuk}>
-          <Icon name="chevronRight" size={16} />
-          {sibuk ? 'Menjalankan…' : 'Jalankan'}
-        </button>
-      </div>
-
-      <div className="pg__editor">
-        <div className="pg__chrome">
-          <span className="pg__dots" aria-hidden="true">
-            <span className="pg__dot" />
-            <span className="pg__dot" />
-            <span className="pg__dot" />
-          </span>
-          <span className="pg__file">{dariLatihan ? 'latihan.rs' : 'main.rs'}</span>
-          <span className="pg__chrome-note">
-            <Icon name="terminal" size={13} />
-            {dariLatihan ?? 'Rust · Miri'}
-          </span>
-        </div>
+      <CodeBlock className="mt-8 focus-within:border-ring">
+        <CodeBlockHeader className="flex-wrap gap-y-3 py-3">
+          <CodeBlockTitle>
+            <FileCodeIcon aria-hidden />
+            <span className="truncate">{dariLatihan ?? 'main.rs'}</span>
+          </CodeBlockTitle>
+          <CodeBlockActions className="gap-3 max-sm:ms-0 max-sm:w-full">
+            <NativeSelect
+              size="sm"
+              aria-label="Contoh kode"
+              className="max-sm:flex-1"
+              value={indeksContoh}
+              onChange={(e) => {
+                const i = Number(e.target.value)
+                setIndeksContoh(i)
+                setDariLatihan(null)
+                setKode(CONTOH_RUST[i]!.kode)
+                setHasil(null)
+                setGalat(null)
+              }}
+            >
+              {indeksContoh < 0 ? (
+                <NativeSelectOption value={-1}>Dari latihan</NativeSelectOption>
+              ) : null}
+              {CONTOH_RUST.map((c, i) => (
+                <NativeSelectOption key={c.nama} value={i}>
+                  {c.nama}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Button size="sm" onClick={jalankan} disabled={sibuk}>
+              {sibuk ? <Spinner aria-label="Memuat" /> : <PlayIcon className="fill-current" />}
+              {sibuk ? 'Menjalankan' : 'Jalankan'}
+            </Button>
+          </CodeBlockActions>
+        </CodeBlockHeader>
         <CodeEditor
           kode={kode}
           onUbah={setKode}
@@ -231,77 +233,84 @@ export function Playground() {
             void jalankan()
           }}
         />
+      </CodeBlock>
+      <p className="mt-3 text-sm text-muted-foreground max-sm:hidden">
+        Ctrl/⌘ + Enter untuk menjalankan. Tab menyisipkan 4 spasi.
+      </p>
+
+      <div className="mt-8 grid grid-cols-1 gap-5">
+        {sedangMemuat ? (
+          <Progress value={persen}>
+            <ProgressLabel role="status">
+              {muat?.tahap === 'compiler'
+                ? muat.dariCache
+                  ? 'Memuat kompiler Rust dari cache…'
+                  : 'Memuat kompiler Rust (±57 MB, unduhan ini disimpan untuk seterusnya)…'
+                : `Menyiapkan pustaka standar${muat?.dariCache ? ' dari cache' : ''}… ${muat?.selesai ?? 0}/${muat?.total ?? 0}`}
+            </ProgressLabel>
+          </Progress>
+        ) : null}
+
+        {galat ? <Keluaran judul="Tidak bisa menjalankan" isi={galat} galat /> : null}
+
+        {hasil ? (
+          <>
+            <div className="flex flex-wrap items-center gap-3" role="status">
+              <Badge variant={hasil.kode === 0 ? 'success' : 'destructive'}>
+                {hasil.kode === 0 ? <CheckIcon aria-hidden /> : <TriangleAlertIcon aria-hidden />}
+                {hasil.kode === 0
+                  ? 'Selesai'
+                  : salahKompilasi
+                    ? 'Error kompilasi'
+                    : `Keluar dengan kode ${hasil.kode}`}
+              </Badge>
+              <span className="text-sm font-bold text-muted-foreground tabular-nums">
+                {hasil.ms} ms
+                {sumberMuat === null
+                  ? ''
+                  : sumberMuat
+                    ? ', kompiler dari cache'
+                    : ', kompiler baru diunduh'}
+              </span>
+            </div>
+
+            {hasil.stderr.trim() ? (
+              <Keluaran
+                judul={salahKompilasi ? 'Pesan kompiler' : 'Galat'}
+                isi={hasil.stderr.trimEnd()}
+                galat
+              />
+            ) : null}
+
+            {hasil.stdout.trim() || hasil.kode === 0 ? (
+              <Keluaran judul="Keluaran" isi={hasil.stdout.trimEnd() || '(tidak ada keluaran)'} />
+            ) : null}
+          </>
+        ) : null}
       </div>
 
-      <div className="pg__aksi">
-        <span className="pg__petunjuk">Ctrl/⌘ + Enter untuk menjalankan · Tab = 4 spasi</span>
-      </div>
-
-      {sibuk && sedangMemuat ? (
-        <div className="pg__muat" role="status">
-          <div className="pg__muat-teks">
-            {muat?.tahap === 'compiler'
-              ? muat.dariCache
-                ? 'Memuat kompiler Rust dari cache…'
-                : 'Memuat kompiler Rust (±57 MB, unduhan ini disimpan untuk seterusnya)…'
-              : `Menyiapkan pustaka standar${muat?.dariCache ? ' dari cache' : ''}… ${muat?.selesai ?? 0}/${muat?.total ?? 0}`}
-          </div>
-          <div className="pg__bar">
-            <div className="pg__bar-isi" style={{ width: `${persen}%` }} />
-          </div>
-        </div>
-      ) : null}
-
-      {galat ? (
-        <div className="pg__keluaran pg__keluaran--galat" role="alert">
-          <div className="pg__keluaran-head">
-            <Icon name="warn" size={16} />
-            Tidak bisa menjalankan
-          </div>
-          <pre>{galat}</pre>
-        </div>
-      ) : null}
-
-      {hasil ? (
-        <>
-          <div className="pg__status">
-            <span className={`chip ${hasil.kode === 0 ? 'chip--primary' : 'chip--tertiary'}`}>
-              {hasil.kode === 0
-                ? 'Selesai'
-                : salahKompilasi
-                  ? 'Error kompilasi'
-                  : `Keluar dengan kode ${hasil.kode}`}
-            </span>
-            <span className="pg__waktu">{hasil.ms} ms</span>
-          </div>
-
-          {hasil.stderr.trim() ? (
-            <div className="pg__keluaran pg__keluaran--galat">
-              <div className="pg__keluaran-head">
-                <Icon name="warn" size={16} />
-                {salahKompilasi ? 'Pesan kompiler' : 'Galat'}
-              </div>
-              <pre>{hasil.stderr.trimEnd()}</pre>
-            </div>
-          ) : null}
-
-          {hasil.stdout.trim() || hasil.kode === 0 ? (
-            <div className="pg__keluaran">
-              <div className="pg__keluaran-head">
-                <Icon name="terminal" size={16} />
-                Keluaran
-              </div>
-              <pre>{hasil.stdout.trimEnd() || '(tidak ada keluaran)'}</pre>
-            </div>
-          ) : null}
-        </>
-      ) : null}
-
-      <p className="pg__catatan">
-        Catatan: ini Miri, interpreter Rust untuk belajar. Type check dan pesan error-nya sama dengan{' '}
-        <code>rustc</code>, tetapi kode berjalan jauh lebih lambat daripada hasil kompilasi asli, dan
-        FFI/berkas di komputer Anda tidak tersedia.
+      <p className="mt-8 max-w-3xl text-sm leading-relaxed text-pretty text-muted-foreground">
+        Ini Miri, interpreter Rust untuk belajar. Type check dan pesan error-nya sama dengan rustc,
+        tetapi kode berjalan jauh lebih lambat daripada hasil kompilasi asli, dan FFI atau berkas di
+        komputer Anda tidak tersedia.
       </p>
     </div>
+  )
+}
+
+function Keluaran({ judul, isi, galat = false }: { judul: string; isi: string; galat?: boolean }) {
+  const Ikon = galat ? TriangleAlertIcon : TerminalIcon
+  return (
+    <CodeBlock variant={galat ? 'destructive' : 'default'} role={galat ? 'alert' : undefined}>
+      <CodeBlockHeader>
+        <CodeBlockTitle>
+          <Ikon aria-hidden />
+          {judul}
+        </CodeBlockTitle>
+      </CodeBlockHeader>
+      <CodeBlockContent>
+        <span className="whitespace-pre">{isi}</span>
+      </CodeBlockContent>
+    </CodeBlock>
   )
 }

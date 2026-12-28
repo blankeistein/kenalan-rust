@@ -1,80 +1,60 @@
-/* Tema highlight.js — mengikuti palet desain "Langkah Harian": aksen hijau
-   #58cc02, biru #1cb0f6, netral #2b2b2b. Nilai warna ada di
-   src/styles/tokens.css (--code-*), semua pasangan lolos kontras AA di atas
-   latar terang. */
+/* Kelas highlight.js dipetakan ke warna sintaks milik CodeBlock Squish UI
+   (--syntax-token-*), jadi kode ikut berubah saat tema atau warna utama diganti.
+   Angka dan tipe punya warna sendiri: bawaannya diturunkan dari --pop, yang untuk
+   kuning jatuh ke hijau dan jadi sama dengan string. */
 
-.hljs {
-  color: var(--code-text);
+:root {
+  --kode-angka: oklch(from var(--chart-3) 0.48 0.17 h);
+}
+
+.dark {
+  --kode-angka: oklch(from var(--chart-3) 0.8 0.11 h);
 }
 
 .hljs-comment,
 .hljs-quote {
-  color: var(--code-comment);
+  color: var(--syntax-token-comment);
   font-style: italic;
 }
 
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-doctag,
-.hljs-formula {
-  color: var(--code-keyword);
+.hljs-section {
+  color: var(--syntax-token-keyword);
+  font-weight: 700;
 }
 
 .hljs-string,
 .hljs-regexp,
 .hljs-addition,
-.hljs-attribute,
 .hljs-meta .hljs-string {
-  color: var(--code-string);
+  color: var(--syntax-token-string);
+}
+
+.hljs-built_in,
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_,
+.hljs-attr,
+.hljs-property,
+.hljs-name {
+  color: var(--syntax-token-function);
 }
 
 .hljs-number,
 .hljs-literal,
+.hljs-type,
+.hljs-meta,
+.hljs-symbol,
 .hljs-variable,
 .hljs-template-variable {
-  color: var(--code-number);
-}
-
-.hljs-title,
-.hljs-title.class_,
-.hljs-title.function_,
-.hljs-section {
-  color: var(--code-fn);
-}
-
-.hljs-type,
-.hljs-class .hljs-title,
-.hljs-built_in {
-  color: var(--code-type);
-}
-
-.hljs-meta,
-.hljs-meta .hljs-keyword {
-  color: var(--code-macro);
-}
-
-.hljs-symbol,
-.hljs-bullet,
-.hljs-link,
-.hljs-selector-id,
-.hljs-selector-class {
-  color: var(--code-macro);
-}
-
-.hljs-attr,
-.hljs-property,
-.hljs-name,
-.hljs-tag {
-  color: var(--code-fn);
-}
-
-.hljs-params {
-  color: var(--code-text);
+  color: var(--kode-angka);
 }
 
 .hljs-operator,
 .hljs-punctuation {
-  color: var(--code-meta);
+  color: var(--syntax-token-punctuation);
 }
 
 .hljs-emphasis {
@@ -83,4 +63,9 @@
 
 .hljs-strong {
   font-weight: 700;
+}
+
+/* Editor: baris dibuat lewat innerHTML di CodeEditor.tsx, jadi gayanya ada di sini. */
+.baris-kode {
+  min-height: 1lh;
 }

@@ -1,68 +1,35 @@
 import type { ReactNode } from 'react'
-import { Inline } from './Prose'
-import { Icon } from './Icon'
-
-type Props = {
-  onBeranda: () => void
-}
-
-function Tabel({ head, rows }: { head: string[]; rows: string[][] }) {
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            {head.map((h, i) => (
-              <th key={i}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((cell, j) => (
-                <td key={j}>
-                  <Inline text={cell} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+import { Typography } from '@/components/ui/typography'
+import { Remah } from './Remah'
+import { Tabel } from './Tabel'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <>
-      <h3 style={{ font: 'var(--md-headline-small)', fontWeight: 600, margin: '36px 0 8px' }}>
-        {title}
-      </h3>
+    <section className="grid grid-cols-1 gap-4">
+      <h2 className="text-2xl leading-snug font-extrabold">{title}</h2>
       {children}
-    </>
+    </section>
   )
 }
 
-export function Cheatsheet({ onBeranda }: Props) {
-  return (
-    <article className="content-inner">
-      <nav className="breadcrumb" aria-label="Remah roti">
-        <button onClick={onBeranda}>Beranda</button>
-        <Icon name="chevronRight" size={12} />
-        <span>Ringkasan Rust</span>
-      </nav>
+function Kode({ children }: { children: string }) {
+  return <Typography variant="code">{children}</Typography>
+}
 
-      <header className="lesson-head">
-        <p className="eyebrow">Referensi cepat</p>
-        <h1>Ringkasan Rust &amp; Error Umum</h1>
-        <p className="lesson-lead">
+export function Cheatsheet() {
+  return (
+    <article className="mx-auto w-full max-w-3xl px-4 pt-2 pb-24 sm:px-6">
+      <Remah langkah={[{ nama: 'Ringkasan Rust' }]} />
+
+      <header className="mt-6 mb-10">
+        <Typography variant="h1">Ringkasan Rust &amp; Error Umum</Typography>
+        <Typography variant="lead" className="mt-3">
           Satu halaman untuk diintip saat menulis kode, plus arti pesan error compiler yang paling
           sering muncul.
-        </p>
+        </Typography>
       </header>
 
-      <div className="prose" style={{ marginTop: 8 }}>
+      <div className="grid grid-cols-1 gap-12">
         <Section title="Perintah cargo">
           <Tabel
             head={['Perintah', 'Kegunaan']}
@@ -287,22 +254,23 @@ export function Cheatsheet({ onBeranda }: Props) {
         </Section>
 
         <Section title="Alur kerja yang disarankan">
-          <ol>
+          <Typography variant="ol" render={<ol />}>
             <li>
-              <code>cargo new</code> → tulis kode kecil → <code>cargo check</code> terus-menerus.
+              <Kode>cargo new</Kode> → tulis kode kecil → <Kode>cargo check</Kode> terus-menerus.
             </li>
             <li>
-              Saat error muncul, baca **baris pertama** dan **saran help**; biasanya solusinya ada di
+              Saat error muncul, baca <strong className="font-extrabold">baris pertama</strong> dan{' '}
+              <strong className="font-extrabold">saran help</strong>; biasanya solusinya ada di
               sana.
             </li>
             <li>
-              Sebelum commit: <code>cargo fmt</code>, <code>cargo clippy</code>,{' '}
-              <code>cargo test</code>.
+              Sebelum commit: <Kode>cargo fmt</Kode>, <Kode>cargo clippy</Kode>,{' '}
+              <Kode>cargo test</Kode>.
             </li>
             <li>
               Bila bingung soal ownership, gambar dulu siapa pemilik data dan siapa yang meminjam.
             </li>
-          </ol>
+          </Typography>
         </Section>
       </div>
     </article>

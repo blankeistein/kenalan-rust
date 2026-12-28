@@ -1,111 +1,181 @@
+import { ArrowRightIcon } from 'lucide-react'
+import { cn } from 'cn'
+import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
+import {
+  LessonPath,
+  LessonPathDescription,
+  LessonPathHeader,
+  LessonPathItem,
+  LessonPathLabel,
+  LessonPathNode,
+  LessonPathTitle,
+} from '@/components/ui/lesson-path'
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { RewardChest } from '@/components/ui/reward-chest'
 import type { Bab } from '../content/types'
-import { Icon } from './Icon'
-import { Inline } from './Prose'
+import { subSelesaiBab, type Progress } from '../lib/progress'
+import { Inline, judulPolos } from './Inline'
 
-export function judulPolos(teks: string) {
-  return teks.replace(/`/g, '')
+/**
+ * Jalur 35 bab dipotong jadi beberapa unit supaya tidak jadi satu lajur panjang.
+ * Tiap unit dimulai dari sebuah slug, jadi bab baru yang disisipkan di
+ * `urutanBab` otomatis masuk ke unit yang sedang berjalan.
+ */
+const UNIT = [
+  { mulai: 'pengenalan', judul: 'Langkah pertama', isi: 'Sintaks dasar sampai membaca error' },
+  { mulai: 'ownership', judul: 'Cara pikir Rust', isi: 'Ownership, tipe data, dan error' },
+  { mulai: 'generik-trait', judul: 'Kode yang tumbuh', isi: 'Trait, modul, dan pengujian' },
+  { mulai: 'async', judul: 'Layanan dan data', isi: 'HTTP, database, dan autentikasi' },
+  { mulai: 'macro', judul: 'Bengkel veteran', isi: 'Macro, performa, sampai rilis' },
+]
+
+type Unit = (typeof UNIT)[number] & { bab: Bab[] }
+
+function bagiUnit(chapters: Bab[]): Unit[] {
+  const hasil: Unit[] = []
+  for (const bab of chapters) {
+    const unit = UNIT.find((u) => u.mulai === bab.slug)
+    if (unit || hasil.length === 0) hasil.push({ ...(unit ?? UNIT[0]!), bab: [] })
+    hasil[hasil.length - 1]!.bab.push(bab)
+  }
+  return hasil
 }
 
-export function ProgressRing({ persen, size = 64 }: { persen: number; size?: number }) {
-  const jari = (size - 8) / 2
-  const keliling = 2 * Math.PI * jari
+type Props = {
+  chapters: Bab[]
+  progress: Progress
+}
+
+export function PathList({ chapters, progress }: Props) {
+  const berikutnya = chapters.find((c) => !progress.selesai[c.slug])
+  const unit = bagiUnit(chapters)
+
   return (
-    <div className="progress-ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={jari}
-          fill="none"
-          stroke="var(--md-outline-variant)"
-          strokeWidth="6"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={jari}
-          fill="none"
-          stroke="var(--md-primary)"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={keliling}
-          strokeDashoffset={keliling - (keliling * persen) / 100}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </svg>
-      <span className="progress-ring__label" style={{ fontSize: 13 }}>
-        {persen}%
-      </span>
-    </div>
+    <>
+      {unit.map((u, i) => {
+        const jumlah = u.bab.filter((b) => progress.selesai[b.slug]).length
+        // Unit yang sudah atau sedang dijalani berwarna penuh, sisanya pucat.
+        const dijalani = jumlah > 0 || u.bab.some((b) => b === berikutnya)
+        return (
+          <section key={u.mulai} aria-labelledby={`unit-${u.mulai}`} className="min-w-0">
+            <LessonPathHeader
+              className={cn(
+                !dijalani && 'bg-secondary text-secondary-foreground [--edge:var(--secondary-edge)]',
+              )}
+            >
+              <div>
+                <LessonPathTitle id={`unit-${u.mulai}`}>
+                  {i + 1}. {u.judul}
+                </LessonPathTitle>
+                <LessonPathDescription>{u.isi}</LessonPathDescription>
+              </div>
+              <span className="shrink-0 text-xl font-black tabular-nums">
+                {jumlah}/{u.bab.length}
+                <span className="sr-only"> bab selesai</span>
+              </span>
+            </LessonPathHeader>
+
+            <LessonPath aria-labelledby={`unit-${u.mulai}`} className="mt-6">
+              {u.bab.map((ch) => (
+                <LessonPathItem key={ch.slug}>
+                  <Simpul bab={ch} berikutnya={ch === berikutnya} progress={progress} />
+                </LessonPathItem>
+              ))}
+              {i === unit.length - 1 ? (
+                <LessonPathItem>
+                  <RewardChest
+                    className="w-28 pt-20"
+                    disabled={Boolean(berikutnya)}
+                    aria-label={
+                      berikutnya
+                        ? 'Peti hadiah, terbuka setelah semua bab selesai'
+                        : 'Buka peti hadiah'
+                    }
+                  >
+                    Semua {chapters.length} bab tamat!
+                  </RewardChest>
+                </LessonPathItem>
+              ) : null}
+            </LessonPath>
+          </section>
+        )
+      })}
+    </>
   )
 }
 
-type PathProps = {
-  chapters: Bab[]
-  selesai: Record<string, boolean>
-  onBuka: (slug: string, sub?: string) => void
-}
-
-export function PathList({ chapters, selesai, onBuka }: PathProps) {
-  const total = chapters.length
-  const selesaiCount = chapters.filter((c) => selesai[c.slug]).length
-  const semuaSelesai = selesaiCount === total
-  const berikutnya =
-    chapters.find((c) => !selesai[c.slug]) ?? chapters[0] ?? chapters[chapters.length - 1]
+function Simpul({
+  bab,
+  berikutnya,
+  progress,
+}: {
+  bab: Bab
+  berikutnya: boolean
+  progress: Progress
+}) {
+  const selesai = Boolean(progress.selesai[bab.slug])
+  const ditandai = Object.values(subSelesaiBab(progress, bab.slug)).filter(Boolean).length
+  const skor = progress.kuis[bab.slug]
+  const keterangan = selesai ? 'sudah selesai' : berikutnya ? 'langkah berikutnya' : 'belum dimulai'
 
   return (
-    <ol className="path">
-      {chapters.map((ch, i) => {
-        const selesaiBab = Boolean(selesai[ch.slug])
-        const aktif = !selesaiBab && ch.slug === berikutnya?.slug
-        const status = selesaiBab ? 'selesai' : aktif ? 'aktif' : 'belum'
-        const keterangan = selesaiBab
-          ? 'sudah selesai'
-          : aktif
-            ? 'langkah berikutnya'
-            : 'belum dimulai'
-        return (
-          <li key={ch.slug} className={`path__item path__item--${i % 2 === 0 ? 'kanan' : 'kiri'}`}>
-            <button
-              type="button"
-              className={`path__step path__step--${status}`}
-              onClick={() => onBuka(ch.slug)}
-              aria-label={`Bab ${ch.number}: ${judulPolos(ch.title)} — ${keterangan}`}
+    <>
+      <Popover>
+        <PopoverTrigger
+          render={
+            <LessonPathNode
+              // Tidak ada bab yang dikunci: "locked" di sini hanya tampilan pucatnya.
+              state={selesai ? 'done' : berikutnya ? 'current' : 'locked'}
+              label={`Bab ${bab.number}: ${judulPolos(bab.title)}`}
+              stateLabel={keterangan}
+              progress={(ditandai / bab.jumlahSubBab) * 100}
+              hint={ditandai > 0 ? 'Lanjut' : 'Mulai'}
             >
-              <span className="path__node">
-                {selesaiBab ? <Icon name="check" size={26} /> : ch.number}
+              {selesai || berikutnya ? undefined : (
+                <span className="text-2xl font-black text-secondary-foreground">{bab.number}</span>
+              )}
+            </LessonPathNode>
+          }
+        />
+        <PopoverContent sideOffset={berikutnya ? 32 : 20}>
+          <PopoverHeader>
+            <PopoverTitle>
+              <Inline text={bab.title} polos />
+            </PopoverTitle>
+            <PopoverDescription>
+              <Inline text={bab.subtitle} polos />
+            </PopoverDescription>
+          </PopoverHeader>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm font-bold text-muted-foreground">
+            <Badge variant="secondary">{bab.level}</Badge>
+            <span>{bab.minutes} menit</span>
+            <span>
+              {ditandai > 0 ? `${ditandai}/` : ''}
+              {bab.jumlahSubBab} sub-bab
+            </span>
+            {skor === undefined ? null : (
+              <span>
+                Kuis {skor}/{bab.quiz.length}
               </span>
-              <span className="path__info">
-                <span className={`path__level path__level--${ch.level.toLowerCase()}`}>
-                  {ch.level}
-                </span>
-                {aktif ? <span className="path__badge">Lanjut di sini</span> : null}
-                <span className="path__title">
-                  <Inline text={ch.title} />
-                </span>
-                <span className="path__meta">
-                  {ch.jumlahSubBab} sub-bab · {ch.minutes} menit · {ch.quiz.length} soal kuis
-                </span>
-                {selesaiBab ? (
-                  <span className="path__state">
-                    <Icon name="check" size={14} /> Selesai
-                  </span>
-                ) : aktif ? (
-                  <span className="path__cta">
-                    Buka bab {ch.number} <Icon name="arrowRight" size={16} />
-                  </span>
-                ) : null}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-      {semuaSelesai ? (
-        <li className="path__finish">
-          <Icon name="spark" size={18} /> Semua {total} bab sudah selesai. Ulangi kapan saja, atau
-          buka ringkasan sintaks untuk mengulang cepat.
-        </li>
-      ) : null}
-    </ol>
+            )}
+          </div>
+          <a className={cn(buttonVariants(), 'mb-(--depth)')} href={`#/bab/${bab.slug}`}>
+            {selesai ? 'Baca ulang' : 'Buka'} bab {bab.number}
+            <ArrowRightIcon aria-hidden />
+          </a>
+        </PopoverContent>
+      </Popover>
+      <LessonPathLabel className={cn('max-w-40', berikutnya && 'text-foreground')}>
+        <Inline text={bab.title} polos />
+      </LessonPathLabel>
+    </>
   )
 }

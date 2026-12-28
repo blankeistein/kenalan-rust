@@ -1,12 +1,12 @@
 import type { RefObject } from 'react'
+import { CheckIcon, XIcon } from 'lucide-react'
+import { cn } from 'cn'
+import { RadioCard, RadioCardGroup, RadioCardTitle } from '@/components/ui/radio-card'
 import type { Question } from '../content/types'
-import { Icon } from './Icon'
-import { Inline } from './Prose'
+import { Inline } from './Inline'
 
 type Props = {
   question: Question
-  nomor: number
-  total: number
   jawaban: number | null
   diperiksa: boolean
   judulRef: RefObject<HTMLHeadingElement | null>
@@ -17,78 +17,86 @@ export function hurufOpsi(i: number): string {
   return String.fromCharCode(65 + i)
 }
 
-/**
- * Satu soal saja per layar. Pilihan memakai radio asli di dalam label, jadi
- * anak panah keyboard, pembacaan grup, dan status terpilih ditangani browser;
- * warna tidak pernah jadi satu-satunya penanda benar atau salah — ada ikon dan
- * teks untuk pembaca layar.
- */
-export function QuizSoal({ question, nomor, total, jawaban, diperiksa, judulRef, onPilih }: Props) {
-  const benar = diperiksa && jawaban === question.answer
+const WARNA = {
+  benar:
+    'border-success! bg-[color-mix(in_oklab,var(--success)_16%,var(--card))]! opacity-100! [--edge:var(--success)]!',
+  salah:
+    'border-destructive! bg-[color-mix(in_oklab,var(--destructive)_14%,var(--card))]! opacity-100! [--edge:var(--destructive)]!',
+}
 
+/**
+ * Satu soal per layar. Anak panah keyboard dan pembacaan grup ditangani RadioCard;
+ * warna tidak pernah jadi satu-satunya penanda benar atau salah, selalu ada ikon
+ * dan teks untuk pembaca layar.
+ */
+export function QuizSoal({ question, jawaban, diperiksa, judulRef, onPilih }: Props) {
   return (
-    <section className="quiz-stage" aria-labelledby="quiz-soal">
-      <h2 className="quiz-q" id="quiz-soal" ref={judulRef} tabIndex={-1}>
-        <Inline text={question.q} />
+    <section aria-labelledby="quiz-soal">
+      <h2
+        id="quiz-soal"
+        ref={judulRef}
+        tabIndex={-1}
+        className="text-2xl leading-snug font-black text-balance outline-hidden sm:text-3xl sm:leading-snug"
+      >
+        <Inline text={question.q} polos />
       </h2>
 
-      <fieldset className="quiz-fieldset">
-        <legend className="sr-only">
-          Soal {nomor} dari {total}. Pilih satu jawaban, lalu tekan Periksa jawaban
-        </legend>
-
+      <RadioCardGroup
+        aria-labelledby="quiz-soal"
+        className="mt-8 gap-4"
+        value={jawaban}
+        onValueChange={(nilai) => onPilih(nilai as number)}
+        disabled={diperiksa}
+      >
         {question.options.map((opsi, i) => {
-          let state: 'selected' | 'correct' | 'wrong' | undefined
-          if (diperiksa) {
-            if (i === question.answer) state = 'correct'
-            else if (i === jawaban) state = 'wrong'
-          } else if (i === jawaban) {
-            state = 'selected'
-          }
-
+          const tanda = !diperiksa
+            ? undefined
+            : i === question.answer
+              ? 'benar'
+              : i === jawaban
+                ? 'salah'
+                : undefined
           return (
-            <label key={i} className="quiz-option" data-state={state}>
-              <input
-                className="quiz-option__input"
-                type="radio"
-                name={`soal-${nomor}`}
-                value={i}
-                checked={jawaban === i}
-                disabled={diperiksa}
-                onChange={() => onPilih(i)}
-              />
-              <span className="quiz-option__key" aria-hidden="true">
-                {hurufOpsi(i)}
-              </span>
-              <span className="quiz-option__text">
-                <Inline text={opsi} />
-              </span>
-              {state === 'correct' ? (
-                <span className="quiz-option__mark quiz-option__mark--benar">
-                  <Icon name="check" size={16} />
-                  <span className="sr-only">Jawaban benar</span>
+            <RadioCard
+              key={i}
+              value={i}
+              className={cn(
+                // Kotak huruf dan warna kartu sudah menunjukkan pilihannya.
+                'relative py-3.5 [&>[aria-hidden]:last-child]:hidden',
+                !diperiksa && 'data-checked:bg-secondary',
+                tanda && WARNA[tanda],
+              )}
+            >
+              <span className="flex items-center gap-4">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-black text-muted-foreground group-data-checked/radio-card:bg-primary group-data-checked/radio-card:text-primary-foreground',
+                    tanda === 'benar' && 'bg-success! text-success-foreground!',
+                    tanda === 'salah' && 'bg-destructive! text-destructive-foreground!',
+                  )}
+                >
+                  {tanda === 'benar' ? (
+                    <CheckIcon className="size-5 stroke-[3.5]" />
+                  ) : tanda === 'salah' ? (
+                    <XIcon className="size-5 stroke-[3.5]" />
+                  ) : (
+                    hurufOpsi(i)
+                  )}
                 </span>
-              ) : null}
-              {state === 'wrong' ? (
-                <span className="quiz-option__mark quiz-option__mark--salah">
-                  <Icon name="close" size={16} />
-                  <span className="sr-only">Jawaban kamu, belum tepat</span>
-                </span>
-              ) : null}
-            </label>
+                <RadioCardTitle className="text-base leading-snug sm:text-lg">
+                  <Inline text={opsi} polos />
+                </RadioCardTitle>
+                {tanda ? (
+                  <span className="sr-only">
+                    {tanda === 'benar' ? 'Jawaban benar' : 'Jawaban kamu, belum tepat'}
+                  </span>
+                ) : null}
+              </span>
+            </RadioCard>
           )
         })}
-      </fieldset>
-
-      {diperiksa ? (
-        <p
-          className={`quiz-explain${benar ? ' quiz-explain--benar' : ' quiz-explain--salah'}`}
-          role="status"
-        >
-          <strong>{benar ? 'Benar. ' : `Belum tepat. Jawaban benar ${hurufOpsi(question.answer)}. `}</strong>
-          <Inline text={question.explain} />
-        </p>
-      ) : null}
+      </RadioCardGroup>
     </section>
   )
 }

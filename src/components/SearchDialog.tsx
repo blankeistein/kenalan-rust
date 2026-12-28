@@ -1,90 +1,73 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { cari, buatEntri, type Hit } from '../lib/search'
-import { useFocusTrap } from '../lib/useFocusTrap'
+import { useMemo, useState } from 'react'
+import {
+  Command,
+  CommandDialog,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
 import type { Bab } from '../content/types'
-import { Icon } from './Icon'
+import { buatEntri, cari } from '../lib/search'
 
 type Props = {
   open: boolean
   chapters: Bab[]
-  onClose: () => void
+  onOpenChange: (open: boolean) => void
   onPilih: (slug: string, sub?: string) => void
 }
 
-export function SearchDialog({ open, chapters, onClose, onPilih }: Props) {
+export function SearchDialog({ open, chapters, onOpenChange, onPilih }: Props) {
   const [kueri, setKueri] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
-  useFocusTrap(open, panelRef, onClose)
-
   const entri = useMemo(() => buatEntri(chapters), [chapters])
-
-  const [hasil, setHasil] = useState<Hit[]>([])
-
-  useEffect(() => {
-    if (!open) {
-      setKueri('')
-      setHasil([])
-      return
-    }
-    inputRef.current?.focus()
-  }, [open])
-
-  useEffect(() => {
-    setHasil(cari(entri, kueri))
-  }, [kueri, entri])
-
-  if (!open) return null
+  const hasil = useMemo(() => cari(entri, kueri), [entri, kueri])
 
   return (
-    <div className="dialog" role="dialog" aria-modal="true" aria-label="Cari materi" onClick={onClose}>
-      <div className="dialog__panel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
-        <div className="search-field">
-          <Icon name="search" size={20} />
-          <input
-            ref={inputRef}
-            value={kueri}
-            onChange={(e) => setKueri(e.target.value)}
-            placeholder="Cari bab, sub-bab, konsep, atau pesan error…"
-            aria-label="Kata kunci pencarian"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && hasil[0]) {
-                onPilih(hasil[0].slug, hasil[0].subId)
-                onClose()
-              }
-            }}
-          />
-          <button className="icon-btn" onClick={onClose} aria-label="Tutup pencarian">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="search-results">
-          {kueri.trim().length < 2 ? (
-            <p className="search-empty">
-              Ketik minimal dua huruf. Coba “ownership”, “borrow”, “trait”, “closure”, “async”,
-              atau “serde”.
-            </p>
-          ) : hasil.length === 0 ? (
-            <p className="search-empty">Tidak ada hasil untuk “{kueri}”.</p>
-          ) : (
-            hasil.map((hit) => (
-              <button
-                key={`${hit.slug}:${hit.subId ?? 'ringkas'}`}
-                className="search-hit"
-                onClick={() => {
-                  onPilih(hit.slug, hit.subId)
-                  onClose()
-                }}
-              >
-                <span className="search-hit__title">
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(terbuka) => {
+        if (!terbuka) setKueri('')
+      }}
+      title="Cari materi"
+      description="Cari bab, sub-bab, konsep, atau pesan error"
+      className="max-w-xl"
+    >
+      {/* Penyaringan sudah dilakukan lib/search, jadi saringan bawaan dimatikan. */}
+      <Command label="Cari materi" shouldFilter={false}>
+        <CommandInput
+          value={kueri}
+          onValueChange={setKueri}
+          placeholder="Cari bab, konsep, atau pesan error"
+        />
+        <CommandList>
+          {hasil.map((hit) => (
+            <CommandItem
+              key={`${hit.slug}:${hit.subId ?? 'ringkas'}`}
+              value={`${hit.slug}:${hit.subId ?? 'ringkas'}`}
+              onSelect={() => {
+                onPilih(hit.slug, hit.subId)
+                onOpenChange(false)
+              }}
+            >
+              <span className="grid min-w-0 gap-0.5 py-1">
+                <span className="leading-snug font-bold">
                   Bab {hit.nomorBab} · {hit.tempat}
                 </span>
-                <span className="search-hit__snippet">{hit.cuplikan}</span>
-              </button>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
+                <span className="line-clamp-2 text-sm leading-snug text-muted-foreground group-data-[selected=true]/command-item:text-current">
+                  {hit.cuplikan}
+                </span>
+              </span>
+            </CommandItem>
+          ))}
+          {hasil.length === 0 ? (
+            <p role="status" className="px-6 py-8 text-center text-balance text-muted-foreground">
+              {kueri.trim().length < 2
+                ? 'Ketik minimal dua huruf. Coba “ownership”, “borrow”, “trait”, “closure”, “async”, atau “serde”.'
+                : `Tidak ada hasil untuk “${kueri}”.`}
+            </p>
+          ) : null}
+        </CommandList>
+      </Command>
+    </CommandDialog>
   )
 }

@@ -81,7 +81,7 @@ function taruhKursor(akar: HTMLElement, target: number): void {
 function html(kode: string): string {
   return kode
     .split('\n')
-    .map((baris) => `<div class="pg__baris">${highlight(baris, 'rust')}</div>`)
+    .map((baris) => `<div class="baris-kode">${highlight(baris, 'rust')}</div>`)
     .join('')
 }
 
@@ -196,15 +196,20 @@ export function CodeEditor({ kode, onUbah, onJalankan }: Props) {
   }
 
   return (
-    <div className="pg__area">
-      <div className="pg__nomor" aria-hidden="true">
+    <div className="flex min-h-56 items-start py-4 font-mono text-sm leading-relaxed font-normal">
+      <div
+        className="flex-none ps-(--code-x) pe-4 text-end text-muted-foreground tabular-nums select-none"
+        aria-hidden="true"
+      >
         {kode.split('\n').map((_, i) => (
-          <span key={i}>{i + 1}</span>
+          <span key={i} className="block">
+            {i + 1}
+          </span>
         ))}
       </div>
       <div
         ref={akar}
-        className="pg__kode"
+        className="min-h-48 min-w-0 flex-1 [tab-size:4] overflow-x-auto overflow-y-hidden pe-(--code-x) whitespace-pre caret-primary-text outline-none"
         contentEditable
         suppressContentEditableWarning
         role="textbox"

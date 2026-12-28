@@ -1,21 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { MoonIcon, SearchIcon, SunIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { Toaster, toast } from '@/components/ui/toast'
 import { cariBab, jalur, semuaBab } from './content'
 import {
   kunciSub,
+  subSelesaiBab,
   muatProgress,
   simpanProgress,
   muatTema,
   simpanTema,
   type Progress,
 } from './lib/progress'
-import { Drawer } from './components/Drawer'
+import { Merek } from './components/Merek'
+import { Navigasi } from './components/Navigasi'
 import { Home } from './components/Home'
 import { LessonPage } from './components/LessonPage'
 import { QuizPage } from './components/QuizPage'
 import { Cheatsheet } from './components/Cheatsheet'
 import { Playground } from './components/Playground'
 import { SearchDialog } from './components/SearchDialog'
-import { Icon } from './components/Icon'
 
 type Route =
   | { name: 'beranda' }
@@ -45,26 +51,18 @@ function bacaRute(): Route {
 
 const jalurRust = jalur[0]!
 
+function beriTahu(pesan: string) {
+  toast.add({ title: pesan, type: 'success', timeout: 2200 })
+}
+
 export default function App() {
   const [route, setRoute] = useState<Route>(() => bacaRute())
   const [progress, setProgress] = useState<Progress>(() => muatProgress())
   const [tema, setTema] = useState(() => muatTema())
-  const [drawerTerbuka, setDrawerTerbuka] = useState(false)
   const [cariTerbuka, setCariTerbuka] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
-  const [barSembunyi, setBarSembunyi] = useState(false)
-  const timerToast = useRef<number | undefined>(undefined)
-
-  useEffect(() => {
-    const onScroll = () => {
-      // Bar hanya menempel di puncak halaman. Begitu halaman digulir, bar
-      // disembunyikan supaya tidak menutupi teks yang lewat di belakangnya.
-      setBarSembunyi(window.scrollY > 8)
-    }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  // Halaman kuis dan editor tampil penuh, jadi daftar bab mulai tertutup di sana.
+  const [navTerbuka, setNavTerbuka] = useState(true)
+  const [navPenuhTerbuka, setNavPenuhTerbuka] = useState(false)
 
   useEffect(() => {
     const onHash = () => setRoute(bacaRute())
@@ -84,6 +82,7 @@ export default function App() {
     route.name === 'bab' ? route.slug : route.name === 'kuis' ? `kuis-${route.slug}` : route.name
 
   useEffect(() => {
+    setNavPenuhTerbuka(false)
     // Tautan langsung ke sub-bab (#/bab/<slug>/<sub>) memakai lompatan LessonPage,
     // jadi jangan ditimpa dengan gulir ke atas.
     if (route.name === 'bab' && route.sub) return
@@ -101,36 +100,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const tampilkanToast = useCallback((pesan: string) => {
-    setToast(pesan)
-    window.clearTimeout(timerToast.current)
-    timerToast.current = window.setTimeout(() => setToast(null), 2200)
-  }, [])
-
-  useEffect(() => () => window.clearTimeout(timerToast.current), [])
-
   const buka = useCallback((slug: string, sub?: string) => {
     window.location.hash = sub ? `#/bab/${slug}/${sub}` : `#/bab/${slug}`
-    setDrawerTerbuka(false)
-  }, [])
-
-  const keSub = useCallback((slug: string, sub: string) => {
-    window.location.hash = `#/bab/${slug}/${sub}`
-  }, [])
-
-  const beranda = useCallback(() => {
-    window.location.hash = '#/'
-    setDrawerTerbuka(false)
-  }, [])
-
-  const ringkasan = useCallback(() => {
-    window.location.hash = '#/ringkasan'
-    setDrawerTerbuka(false)
-  }, [])
-
-  const editor = useCallback(() => {
-    window.location.hash = '#/editor'
-    setDrawerTerbuka(false)
   }, [])
 
   const aktifNav =
@@ -160,153 +131,105 @@ export default function App() {
 
   const babAktif = route.name === 'bab' ? cariBab(route.slug) : undefined
   const babKuis = route.name === 'kuis' ? cariBab(route.slug) : undefined
-  // Halaman kuis dan editor tampil penuh: tanpa daftar bab yang menetap.
-  const tanpaSidebar = route.name === 'editor' || route.name === 'kuis'
-
-  const subSelesai = (slug: string) => {
-    const hasil: Record<string, boolean> = {}
-    for (const [kunci, nilai] of Object.entries(progress.sub)) {
-      if (kunci.startsWith(`${slug}:`)) hasil[kunci.slice(slug.length + 1)] = nilai
-    }
-    return hasil
-  }
+  const layarPenuh = route.name === 'editor' || route.name === 'kuis'
+  const daftarTerbuka = layarPenuh ? navPenuhTerbuka : navTerbuka
 
   return (
-    <>
-      <header
-        className={`top-bar${barSembunyi ? ' top-bar--sembunyi' : ''}${
-          tanpaSidebar ? ' top-bar--tanpa-sidebar' : ''
-        }`}
+    <Toaster>
+      <SidebarProvider
+        open={daftarTerbuka}
+        onOpenChange={layarPenuh ? setNavPenuhTerbuka : setNavTerbuka}
       >
-        <button
-          className="icon-btn menu-btn"
-          onClick={() => setDrawerTerbuka(true)}
-          aria-label="Buka menu"
-        >
-          <Icon name="menu" />
-        </button>
+        <Navigasi
+          chapters={jalurRust.chapters}
+          aktif={aktifNav}
+          subAktif={route.name === 'bab' ? route.sub : undefined}
+          selesai={progress.selesai}
+        />
 
-        <button className="top-bar__title" onClick={beranda}>
-          <span className="brand-mark" aria-hidden="true">
-            R
-          </span>
-          <span>Kenalan Rust</span>
-        </button>
-
-        <button className="icon-btn" onClick={() => setCariTerbuka(true)} aria-label="Cari materi">
-          <Icon name="search" />
-        </button>
-        <button
-          className="icon-btn"
-          onClick={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))}
-          aria-label={tema === 'light' ? 'Aktifkan tema gelap' : 'Aktifkan tema terang'}
-        >
-          <Icon name={tema === 'light' ? 'moon' : 'sun'} />
-        </button>
-      </header>
-
-      <div className="shell">
-        {tanpaSidebar ? null : (
-          <Drawer
-            chapters={jalurRust.chapters}
-            aktif={aktifNav}
-            subAktif={route.name === 'bab' ? route.sub : undefined}
-            selesai={progress.selesai}
-            onPilih={buka}
-            onBeranda={beranda}
-            onRingkasan={ringkasan}
-            onEditor={editor}
-          />
-        )}
-
-        <main className="content">
-          {route.name === 'beranda' ? (
-            <Home
-              track={jalurRust}
-              selesai={progress.selesai}
-              onBuka={buka}
-              onRingkasan={ringkasan}
-              onEditor={editor}
-            />
-          ) : null}
-
-          {babAktif ? (
-            <LessonPage
-              chapter={babAktif}
-              sub={route.name === 'bab' ? route.sub : undefined}
-              subSelesai={subSelesai(babAktif.slug)}
-              selesai={Boolean(progress.selesai[babAktif.slug])}
-              skorKuis={progress.kuis[babAktif.slug]}
-              onTandai={() => {
-                tandai(babAktif.slug)
-                tampilkanToast(
-                  progress.selesai[babAktif.slug] ? 'Tanda selesai dibatalkan' : 'Bab ditandai selesai',
-                )
-              }}
-              onTandaiSub={(id) => {
-                tandaiSub(babAktif.slug, id)
-                tampilkanToast(
-                  subSelesai(babAktif.slug)[id] ? 'Tanda sub-bab dibatalkan' : 'Sub-bab ditandai selesai',
-                )
-              }}
-              onSeksi={(id) => keSub(babAktif.slug, id)}
-              onBuka={buka}
-              onBeranda={beranda}
-              onToast={tampilkanToast}
-            />
-          ) : null}
-
-          {babKuis ? (
-            <QuizPage
-              key={babKuis.slug}
-              chapter={babKuis}
-              skorKuis={progress.kuis[babKuis.slug]}
-              onQuiz={(skor) => simpanSkor(babKuis.slug, skor)}
-              onBeranda={beranda}
-            />
-          ) : null}
-
-          {route.name === 'ringkasan' ? <Cheatsheet onBeranda={beranda} /> : null}
-
-          {route.name === 'editor' ? (
-            <div className="content-inner content-inner--editor">
-              <Playground />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center gap-3 px-4 pt-4 pb-3 sm:px-6">
+            <SidebarTrigger aria-label="Daftar bab" />
+            <div className={daftarTerbuka ? 'md:hidden' : undefined}>
+              <Merek />
             </div>
-          ) : null}
-        </main>
-      </div>
+            <div className="ms-auto flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-10 px-3 text-muted-foreground max-sm:w-[calc(2.5rem+var(--depth))]"
+                aria-label="Cari materi"
+                onClick={() => setCariTerbuka(true)}
+              >
+                <SearchIcon className="text-foreground" />
+                <span className="max-sm:hidden">Cari materi</span>
+                <Kbd className="max-md:hidden pointer-coarse:hidden">Ctrl K</Kbd>
+              </Button>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                className="h-10 w-[calc(2.5rem+var(--depth))]"
+                aria-label={tema === 'light' ? 'Aktifkan tema gelap' : 'Aktifkan tema terang'}
+                onClick={() => setTema((t) => (t === 'light' ? 'dark' : 'light'))}
+              >
+                {tema === 'light' ? <MoonIcon /> : <SunIcon />}
+              </Button>
+            </div>
+          </header>
 
-      {drawerTerbuka ? (
-        <>
-          <div className="scrim" onClick={() => setDrawerTerbuka(false)} />
-          <Drawer
-            variant="modal"
-            chapters={jalurRust.chapters}
-            aktif={aktifNav}
-            subAktif={route.name === 'bab' ? route.sub : undefined}
-            selesai={progress.selesai}
-            onPilih={buka}
-            onBeranda={beranda}
-            onRingkasan={ringkasan}
-            onEditor={editor}
-            onTutup={() => setDrawerTerbuka(false)}
-          />
-        </>
-      ) : null}
+          <main className="flex flex-1 flex-col">
+            {route.name === 'beranda' ? (
+              <Home track={jalurRust} progress={progress} />
+            ) : null}
+
+            {babAktif ? (
+              <LessonPage
+                chapter={babAktif}
+                sub={route.name === 'bab' ? route.sub : undefined}
+                subSelesai={subSelesaiBab(progress, babAktif.slug)}
+                selesai={Boolean(progress.selesai[babAktif.slug])}
+                skorKuis={progress.kuis[babAktif.slug]}
+                onTandai={() => {
+                  tandai(babAktif.slug)
+                  beriTahu(
+                    progress.selesai[babAktif.slug]
+                      ? 'Tanda selesai dibatalkan'
+                      : 'Bab ditandai selesai',
+                  )
+                }}
+                onTandaiSub={(id) => {
+                  tandaiSub(babAktif.slug, id)
+                  beriTahu(
+                    progress.sub[kunciSub(babAktif.slug, id)]
+                      ? 'Tanda sub-bab dibatalkan'
+                      : 'Sub-bab ditandai selesai',
+                  )
+                }}
+              />
+            ) : null}
+
+            {babKuis ? (
+              <QuizPage
+                key={babKuis.slug}
+                chapter={babKuis}
+                skorKuis={progress.kuis[babKuis.slug]}
+                onQuiz={(skor) => simpanSkor(babKuis.slug, skor)}
+              />
+            ) : null}
+
+            {route.name === 'ringkasan' ? <Cheatsheet /> : null}
+
+            {route.name === 'editor' ? <Playground /> : null}
+          </main>
+        </div>
+      </SidebarProvider>
 
       <SearchDialog
         open={cariTerbuka}
         chapters={semuaBab}
-        onClose={() => setCariTerbuka(false)}
+        onOpenChange={setCariTerbuka}
         onPilih={buka}
       />
-
-      {toast ? (
-        <div className="snackbar" role="status">
-          <Icon name="check" size={18} />
-          {toast}
-        </div>
-      ) : null}
-    </>
+    </Toaster>
   )
 }

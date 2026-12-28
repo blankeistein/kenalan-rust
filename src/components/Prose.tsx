@@ -1,159 +1,122 @@
-import { useState, type ReactNode } from 'react'
+import { CodeIcon, InfoIcon, LightbulbIcon, TargetIcon, TerminalIcon, TriangleAlertIcon } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Typography } from '@/components/ui/typography'
 import type { Block } from '../content/types'
-import { CodeBlock } from './CodeBlock'
-import { Icon } from './Icon'
 import { simpanDraf } from '../lib/draf'
+import { CodeBlock } from './CodeBlock'
+import { Inline } from './Inline'
+import { Tabel } from './Tabel'
 
 const TAUTAN_EDITOR = `${location.origin}${location.pathname}#/editor`
 
-export function Inline({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter((p) => p.length > 0)
-  return (
-    <>
-      {parts.map((part, i) => {
-        if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) {
-          return <code key={i}>{part.slice(1, -1)}</code>
-        }
-        if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
-          return <strong key={i}>{part.slice(2, -2)}</strong>
-        }
-        return part
-      })}
-    </>
-  )
-}
+const CATATAN = {
+  info: { variant: 'default', Ikon: InfoIcon },
+  tip: { variant: 'success', Ikon: LightbulbIcon },
+  warn: { variant: 'warning', Ikon: TriangleAlertIcon },
+} as const
 
-function Callout({ tone, title, text }: { tone: 'info' | 'tip' | 'warn'; title: string; text: string }) {
-  const icon = tone === 'warn' ? 'warn' : tone === 'tip' ? 'bulb' : 'info'
+function Callout({ block }: { block: Extract<Block, { kind: 'callout' }> }) {
+  const { variant, Ikon } = CATATAN[block.tone]
   return (
-    <aside className={`callout callout--${tone}`}>
-      <span className="callout__icon">
-        <Icon name={icon} size={20} />
-      </span>
-      <div>
-        <p className="callout__title">
-          <Inline text={title} />
-        </p>
-        <p className="callout__body">
-          <Inline text={text} />
-        </p>
-      </div>
-    </aside>
+    // Catatan ini bagian dari bacaan, bukan peringatan yang harus langsung diumumkan.
+    <Alert variant={variant} role="note">
+      <Ikon aria-hidden />
+      <AlertTitle>
+        <Inline text={block.title} polos />
+      </AlertTitle>
+      <AlertDescription className="text-[0.9375rem] leading-relaxed">
+        <Inline text={block.text} />
+      </AlertDescription>
+    </Alert>
   )
 }
 
 function Exercise({ block }: { block: Extract<Block, { kind: 'exercise' }> }) {
-  const [open, setOpen] = useState(false)
   return (
-    <section className="exercise">
-      <header className="exercise__head">
-        <Icon name="target" size={18} />
-        <h3>{block.title}</h3>
-      </header>
-      <div className="exercise__body">
-        <p>
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-pop text-pop-foreground"
+          >
+            <TargetIcon className="size-5 stroke-[2.75]" />
+          </span>
+          <CardTitle>
+            <h3>
+              <Inline text={block.title} polos />
+            </h3>
+          </CardTitle>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <p className="leading-relaxed text-pretty">
           <Inline text={block.prompt} />
         </p>
-        <div className="exercise__aksi">
-          <button className="btn btn--tonal btn--sm" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-            <Icon name={open ? 'close' : 'code'} size={16} />
-            {open ? 'Sembunyikan solusi' : 'Lihat solusi'}
-          </button>
-          {!block.lang || block.lang === 'rust' ? (
-            <a
-              className="btn btn--tonal btn--sm"
-              href={TAUTAN_EDITOR}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Playground"
-              title="Buka di tab baru"
-              onClick={() => simpanDraf({ kode: block.solution, judul: block.title })}
-            >
-              <Icon name="terminal" size={16} />
-              Playground
-            </a>
-          ) : null}
-        </div>
-        {open ? (
-          <CodeBlock code={block.solution} lang={block.lang ?? 'rust'} title="Solusi" />
-        ) : null}
-      </div>
-    </section>
+        <Collapsible className="mt-5">
+          <div className="flex flex-wrap gap-3 pb-(--depth)">
+            <CollapsibleTrigger render={<Button variant="secondary" size="sm" />}>
+              <CodeIcon />
+              <span className="group-data-panel-open/collapsible-trigger:hidden">Lihat solusi</span>
+              <span className="hidden group-data-panel-open/collapsible-trigger:inline">
+                Sembunyikan solusi
+              </span>
+            </CollapsibleTrigger>
+            {!block.lang || block.lang === 'rust' ? (
+              <a
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                href={TAUTAN_EDITOR}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Buka di tab baru"
+                onClick={() => simpanDraf({ kode: block.solution, judul: block.title })}
+              >
+                <TerminalIcon aria-hidden />
+                Playground
+              </a>
+            ) : null}
+          </div>
+          <CollapsibleContent>
+            <CodeBlock code={block.solution} lang={block.lang ?? 'rust'} title="Solusi" />
+          </CollapsibleContent>
+        </Collapsible>
+      </CardContent>
+    </Card>
   )
 }
 
-export function BlockView({ block, onToast }: { block: Block; onToast: (pesan: string) => void }) {
+function BlockView({ block }: { block: Block }) {
   switch (block.kind) {
     case 'p':
       return (
-        <p>
+        <Typography>
           <Inline text={block.text} />
-        </p>
+        </Typography>
       )
     case 'h':
-      return <h3>{block.text}</h3>
+      return <Typography variant="h3">{block.text}</Typography>
     case 'ul':
-      return (
-        <ul>
-          {block.items.map((item, i) => (
-            <li key={i}>
-              <Inline text={item} />
-            </li>
-          ))}
-        </ul>
-      )
     case 'ol':
       return (
-        <ol>
+        <Typography variant={block.kind} render={block.kind === 'ul' ? <ul /> : <ol />}>
           {block.items.map((item, i) => (
             <li key={i}>
               <Inline text={item} />
             </li>
           ))}
-        </ol>
+        </Typography>
       )
     case 'code':
       return (
-        <CodeBlock
-          code={block.code}
-          lang={block.lang}
-          title={block.title}
-          output={block.output}
-          onToast={onToast}
-        />
+        <CodeBlock code={block.code} lang={block.lang} title={block.title} output={block.output} />
       )
     case 'callout':
-      return <Callout tone={block.tone} title={block.title} text={block.text} />
+      return <Callout block={block} />
     case 'table':
-      return (
-        <div
-          className="table-wrap"
-          role="region"
-          aria-label={`Tabel: ${block.head.join(' · ')}`}
-          tabIndex={0}
-        >
-          <table>
-            <thead>
-              <tr>
-                {block.head.map((h, i) => (
-                  <th key={i}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {block.rows.map((row, i) => (
-                <tr key={i}>
-                  {row.map((cell, j) => (
-                    <td key={j}>
-                      <Inline text={cell} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )
+      return <Tabel head={block.head} rows={block.rows} />
     case 'exercise':
       return <Exercise block={block} />
     default:
@@ -161,16 +124,12 @@ export function BlockView({ block, onToast }: { block: Block; onToast: (pesan: s
   }
 }
 
-export function Prose({ blocks, onToast }: { blocks: Block[]; onToast: (pesan: string) => void }) {
+export function Prose({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="prose">
+    <div className="grid grid-cols-1 gap-6 wrap-break-word">
       {blocks.map((block, i) => (
-        <BlockView key={i} block={block} onToast={onToast} />
+        <BlockView key={i} block={block} />
       ))}
     </div>
   )
-}
-
-export function ProseChildren({ children }: { children: ReactNode }) {
-  return <div className="prose">{children}</div>
 }

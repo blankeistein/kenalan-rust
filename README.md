@@ -1,9 +1,10 @@
 # Kenalan Rust — aplikasi materi interaktif
 
 Aplikasi web statis untuk belajar bahasa pemrograman **Rust** dari nol, sepenuhnya berbahasa
-Indonesia. Palet dan tipografi mengikuti [rust-lang.org](https://www.rust-lang.org/): teal
-`#0b7261`, tinta `#2a3439`, aksen kuning `#ffc832` dan indigo `#2e2459`, radius 24px pada kartu
-dan 16px pada tombol, huruf Nunito, dengan tema terang dan gelap. Dibangun dengan React + Vite.
+Indonesia. Tampilannya memakai [Squish UI](https://github.com/blankeistein/squish-ui): tombol dan
+kartu yang turun saat ditekan, huruf M PLUS Rounded 1c, dengan tema terang dan gelap. Warnanya
+dari [rust-lang.org](https://www.rust-lang.org/): teal `#0b7261` dan kuning `#ffc832`. Dibangun
+dengan React, Vite, dan Tailwind CSS v4.
 
 ## Isi
 
@@ -22,7 +23,7 @@ dan 16px pada tombol, huruf Nunito, dengan tema terang dan gelap. Dibangun denga
 - 84 latihan bersolusi (bisa dibuka/tutup) dan 240 soal kuis dengan pembahasan — setiap bab
   minimal dua latihan dan enam soal.
 - Halaman kuis tersendiri per bab (`#/kuis/<slug>`): satu soal per layar, tombol
-  Sebelumnya/Periksa jawaban/Soal berikutnya, lalu skor akhir dengan pembahasan tiap soal.
+  Sebelumnya/Periksa/Lanjut dengan pembahasan langsung, lalu skor akhir dan kunci tiap soal.
   Skor terbaik disimpan di `localStorage`.
 - Tiap latihan punya tombol **Playground** yang membuka editor di tab baru dengan kode awal
   latihan tersebut.
@@ -30,8 +31,8 @@ dan 16px pada tombol, huruf Nunito, dengan tema terang dan gelap. Dibangun denga
   benar-benar dikompilasi dan dijalankan tanpa server. Berkas compiler (±58 MB: `miri.wasm.gz`
   dan sysroot) disimpan di IndexedDB, sehingga refresh halaman tidak mengunduh ulang.
 - Progres belajar dan skor kuis disimpan di `localStorage` browser.
-- Beranda berbentuk jalur bab (langkah per bab) dengan penanda selesai/aktif, kartu langkah
-  berikutnya, dan tombol lanjut yang menempel di bawah layar ponsel.
+- Beranda berbentuk jalur bab dalam lima unit, dengan penanda selesai/aktif, kartu langkah
+  berikutnya, peti hadiah di ujung jalur, dan tombol lanjut yang menempel di bawah layar ponsel.
 - Pencarian materi (tombol cari atau `Ctrl`/`Cmd` + `K`), tema terang/gelap, dan halaman
   ringkasan sintaks + daftar error compiler yang sering muncul.
 - CLI `belajar-rust` (`bin/belajar-rust.mjs`) untuk menjalankan berkas `.rs` di terminal dengan
@@ -78,11 +79,11 @@ src/
 ├── main.tsx              # bootstrap React + tema awal
 ├── App.tsx               # routing hash (#/, #/bab/:slug, #/kuis/:slug, #/ringkasan, #/editor)
 ├── styles/
-│   ├── tokens.css        # token desain: palet rust-lang.org, tipografi, radius, elevasi, tema gelap
-│   ├── app.css           # komponen: top bar, drawer, kartu, chip, kuis, dialog
-│   ├── sub-bab.css       # daftar isi bab, judul sub-bab, badge jenjang
-│   └── code.css          # tema highlight.js yang mengikuti token
-├── components/           # Home, LessonPage, QuizPage, Prose, CodeBlock, Playground, CodeEditor, ...
+│   ├── theme.css         # token warna Squish UI (terang/gelap), kedalaman, dan utilitas squish
+│   ├── app.css           # Tailwind, huruf, dan sedikit gaya dasar
+│   └── code.css          # kelas highlight.js yang mengikuti warna CodeBlock Squish UI
+├── components/           # Home, PathList, LessonPage, QuizPage, Prose, CodeBlock, Playground, ...
+│   └── ui/               # komponen Squish UI, disalin dari registry-nya
 ├── lib/                  # highlight, progres, pencarian, miri/wasi, cache-wasm (IndexedDB), draf
 └── content/
     ├── types.ts          # tipe Block, Question, Section, Chapter (bahan) dan Bab (siap tampil)
@@ -95,6 +96,22 @@ Sub-bab tidak ditulis ulang sebagai struktur terpisah: di berkas materi, blok
 setiap heading menjadi sub-bab bernomor (`4.1`, `4.2`, …), membuat id dari judulnya, dan mengisi
 `Bab.sections` — jadi daftar isi, tautan `#/bab/<slug>/<id>`, dan progres per sub-bab semuanya
 diturunkan dari satu sumber.
+
+## Tampilan
+
+Komponen di `src/components/ui` adalah salinan dari Squish UI. `components.json` sudah disiapkan,
+jadi komponen bisa ditambah atau dibandingkan dengan versi terbaru:
+
+```bash
+npx shadcn@latest add blankeistein/squish-ui/tabs
+npx shadcn@latest add blankeistein/squish-ui/button --diff
+```
+
+Untuk mengganti warna, pilih warna di [playground Squish UI](https://squish-ui-eight.vercel.app/),
+matikan **White labels** supaya teks tombol tetap terbaca, tekan **Copy theme**, lalu ganti blok
+`:root` dan `.dark` di `src/styles/theme.css`.
+
+Pembagian unit di beranda ada di `UNIT` pada `src/components/PathList.tsx`.
 
 ## Menambah atau mengubah materi
 
