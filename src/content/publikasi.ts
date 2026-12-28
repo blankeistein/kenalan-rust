@@ -28,8 +28,8 @@ export const chPublikasi: Chapter = {
       code: `[package]
 name = "hitung-cepat"
 version = "0.1.0"
-edition = "2021"
-rust-version = "1.75"
+edition = "2024"
+rust-version = "1.85"
 description = "Utilitas perhitungan statistik sederhana"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/contoh/hitung-cepat"
@@ -233,10 +233,10 @@ pub fn terbesar(angka: &[i32]) -> Option<i32> {
     {
       q: 'Apa yang dilakukan `cargo publish --dry-run`?',
       options: [
-        'Memeriksa metadata dan isi paket tanpa mengunggah ke crates.io',
-        'Mengunggah versi percobaan yang bisa dihapus',
+        'Memeriksa paketnya tanpa mengunggah',
+        'Mengunggah versi percobaan yang hilang sendiri setelah 72 jam',
         'Menjalankan seluruh test di server crates.io',
-        'Membuat dokumentasi di docs.rs',
+        'Membuat dokumentasi dan mengirimnya ke docs.rs',
       ],
       answer: 0,
       explain:
@@ -251,7 +251,12 @@ pub fn terbesar(angka: &[i32]) -> Option<i32> {
     },
     {
       q: 'Pada crate versi `0.x`, perubahan yang memutus kompatibilitas API dinaikkan di posisi mana?',
-      options: ['Minor: 0.4.2 → 0.5.0', 'Patch: 0.4.2 → 0.4.3', 'Major: 0.4.2 → 1.0.0', 'Tidak perlu naik'],
+      options: [
+        'Minor: 0.4.2 → 0.5.0',
+        'Patch: 0.4.2 → 0.4.3',
+        'Major: 0.4.2 → 1.0.0',
+        'Bebas, karena 0.x tidak punya aturan',
+      ],
       answer: 0,
       explain:
         'Pada 0.x, posisi minor diperlakukan sebagai major; 1.0 baru menetapkan janji kompatibilitas penuh.',
@@ -259,10 +264,10 @@ pub fn terbesar(angka: &[i32]) -> Option<i32> {
     {
       q: 'Apa aturan penting saat merancang feature flag?',
       options: [
-        'Fitur harus aditif: menyalakannya tidak mengubah perilaku yang sudah ada',
-        'Setiap fitur harus mengubah tanda tangan fungsi',
-        'Fitur harus selalu aktif secara default',
-        'Fitur tidak boleh bergantung pada dependensi opsional',
+        'Menyalakan feature hanya boleh menambah kemampuan, tidak mengubah yang sudah ada',
+        'Setiap feature harus aktif secara bawaan supaya mudah ditemukan',
+        'Feature sebaiknya mengganti tanda tangan fungsi, bukan menambah',
+        'Dua feature tidak boleh dinyalakan bersamaan oleh pemakai crate',
       ],
       answer: 0,
       explain:
@@ -271,10 +276,10 @@ pub fn terbesar(angka: &[i32]) -> Option<i32> {
     {
       q: 'Apa efek `cargo yank --vers 0.2.0`?',
       options: [
-        'Versi itu tidak bisa dipakai sebagai dependensi baru, tetapi tetap ada bagi yang sudah memakainya',
-        'Menghapus versi dari crates.io secara permanen',
-        'Mengembalikan isi versi ke 0.1.0',
-        'Membatalkan seluruh crate',
+        'Proyek baru tidak bisa memilihnya; yang sudah memakai tetap jalan',
+        'Menghapus versi itu dari crates.io untuk semua orang',
+        'Mengganti isi versi itu dengan versi sebelumnya',
+        'Menyembunyikan crate dari pencarian sampai versi berikutnya terbit',
       ],
       answer: 0,
       explain:
@@ -283,10 +288,10 @@ pub fn terbesar(angka: &[i32]) -> Option<i32> {
     {
       q: 'Apa itu MSRV?',
       options: [
-        'Versi Rust minimum yang didukung crate, ditulis di `rust-version`',
-        'Versi crate minimum yang bisa dipakai',
-        'Jumlah minimum test yang wajib ada',
-        'Ukuran maksimum biner rilis',
+        'Versi Rust minimum yang didukung crate',
+        'Versi terbaru dari crate yang masih didukung pembuatnya',
+        'Jumlah test minimum yang harus lolos sebelum terbit',
+        'Versi dependency terendah yang tercatat di `Cargo.lock`',
       ],
       answer: 0,
       explain:

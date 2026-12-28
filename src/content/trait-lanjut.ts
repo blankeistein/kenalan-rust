@@ -18,7 +18,7 @@ export const chTraitLanjut: Chapter = {
   blocks: [
     {
       kind: 'p',
-      text: 'Trait adalah kontrak: siapa pun yang menyetujuinya wajib menyediakan perilaku tertentu. Bab 8 mengajarkan dasar kontrak itu. Bab ini membahas kontrak yang **sudah disediakan std** — konversi, pencetakan, operator — karena di situlah kode Rust terasa lancar atau kaku. Seperti colokan listrik: kalau tipe datamu memakai standar yang sama dengan pustaka lain, semuanya tinggal disambungkan.',
+      text: 'Trait adalah kontrak: siapa pun yang menyetujuinya wajib menyediakan perilaku tertentu. Bab [[bab:generik-trait]] mengajarkan dasar kontrak itu. Bab ini membahas kontrak yang **sudah disediakan std** — konversi, pencetakan, operator — karena di situlah kode Rust terasa lancar atau kaku. Seperti colokan listrik: kalau tipe datamu memakai standar yang sama dengan pustaka lain, semuanya tinggal disambungkan.',
     },
     {
       kind: 'table',
@@ -88,8 +88,9 @@ impl From<i32> for Meter {
 }
 
 fn tampilkan<T: Into<Meter> + Debug>(nilai: T) {
+    print!("{nilai:?} -> "); // cetak dulu: into() mengambil alih nilai
     let m: Meter = nilai.into();
-    println!("{nilai:?} -> {m:?}");
+    println!("{m:?}");
 }
 
 fn main() {
@@ -170,8 +171,8 @@ impl fmt::Display for Uang {
             }
             balik.push(c);
         }
-        let rapi: String = balik.chars().rev().collect();
-        f.pad(&rapi)
+        let angka: String = balik.chars().rev().collect();
+        f.pad(&format!("Rp{angka}"))
     }
 }
 
@@ -494,7 +495,10 @@ impl From<Nilai> for char {
 fn main() {
     for masukan in [92, 71, 40, 120] {
         match Nilai::try_from(masukan) {
-            Ok(n) => println!("{masukan} -> {:?} predikat {}", n, char::from(n)),
+            Ok(n) => {
+                print!("{masukan} -> {n:?} "); // sebelum n dipindah ke char::from
+                println!("predikat {}", char::from(n));
+            }
             Err(e) => println!("{masukan} ditolak: {e:?}"),
         }
     }
@@ -550,13 +554,14 @@ fn main() {
       kind: 'exercise',
       title: 'Latihan 3 — Extension trait untuk String',
       prompt:
-        'Buat extension trait `Judul` dengan method default `judulkan(&self) -> String` yang mengubah teks menjadi Title Case (huruf pertama tiap kata besar, sisanya kecil), dan method wajib `jumlah_kata(&self) -> usize`. Implementasikan untuk `&str` dan pakai pada tiga kalimat.',
+        'Buat extension trait `Judul` dengan method default `judulkan(&self) -> String` yang mengubah teks menjadi Title Case (huruf pertama tiap kata besar, sisanya kecil), dan method wajib `jumlah_kata(&self) -> usize`. Implementasikan untuk `&str` dan pakai pada tiga kalimat. Petunjuk: method default hanya boleh memakai kemampuan yang dijanjikan trait, jadi beri supertrait `AsRef<str>`.',
       lang: 'rust',
-      solution: `trait Judul {
+      solution: `trait Judul: AsRef<str> {
     fn jumlah_kata(&self) -> usize;
 
     fn judulkan(&self) -> String {
-        self.split_whitespace()
+        self.as_ref()
+            .split_whitespace()
             .map(|kata| {
                 let mut huruf = kata.chars();
                 match huruf.next() {
@@ -589,10 +594,10 @@ fn main() {
     {
       q: 'Kenapa konvensinya menulis `From` dan bukan `Into`?',
       options: [
-        'Karena `Into` otomatis tersedia untuk semua tipe yang punya `From`',
-        'Karena `Into` tidak bisa diimplementasikan di Rust stabil',
-        'Karena `From` lebih cepat',
-        'Karena `Into` hanya untuk angka',
+        'Karena begitu `From` ditulis, `Into` untuk arah yang sama didapat gratis',
+        'Karena `Into` hanya bisa diimplementasikan untuk tipe dari std',
+        'Karena `From` tidak menyalin data sehingga selalu lebih cepat',
+        'Karena `Into` harus menangani kemungkinan konversi yang gagal',
       ],
       answer: 0,
       explain:
@@ -601,10 +606,10 @@ fn main() {
     {
       q: 'Kapan `TryFrom` lebih tepat daripada `From`?',
       options: [
-        'Saat konversi bisa gagal sehingga pemanggil perlu menerima galat',
-        'Saat tipe sumbernya `&str`',
-        'Saat konversi lebih dari satu langkah',
-        'Saat fungsi berada di modul lain',
+        'Saat konversinya bisa gagal',
+        'Saat tipe asalnya lebih besar daripada tipe tujuannya di memori',
+        'Saat konversi harus berjalan tanpa menyalin data sama sekali',
+        'Saat tipe tujuannya berasal dari crate lain',
       ],
       answer: 0,
       explain:
@@ -613,10 +618,10 @@ fn main() {
     {
       q: 'Apa akibatnya bila `Display` ditulis dengan `write!(f, "{}", teks)` tanpa `f.pad`?',
       options: [
-        'Pengatur lebar dan perataan dari pemanggil diabaikan',
-        'Program panic saat dipanggil dengan `{}`',
-        'Teks tercetak dua kali',
-        'Trait `Display` tidak bisa dikompilasi',
+        'Pengatur lebar dan perataan seperti `{:>12}` diabaikan',
+        'Compiler menolak karena `fmt` wajib memanggil `f.pad`',
+        'Teksnya tercetak, tetapi newline di akhir ikut hilang',
+        'Program panic bila lebar yang diminta kurang dari panjang teks',
       ],
       answer: 0,
       explain:
@@ -632,10 +637,10 @@ fn main() {
     {
       q: 'Kenapa `Index` tidak mengembalikan `Option`?',
       options: [
-        'Karena `Index` hanya untuk akses yang dijamin valid; akses yang bisa gagal diberi method sendiri',
-        'Karena `Option` belum ada saat `Index` dirancang',
-        'Karena `Index` harus mengembalikan referensi',
-        'Karena panics lebih cepat',
+        'Karena `Index` untuk akses yang dijamin sah; sisanya lewat method seperti `get`',
+        'Karena `Option` tidak bisa dipakai sebagai associated type',
+        'Karena compiler sudah memeriksa semua indeks saat kompilasi',
+        'Karena mengembalikan `Option` akan menyalin elemennya',
       ],
       answer: 0,
       explain:
@@ -644,10 +649,10 @@ fn main() {
     {
       q: 'Apa perbedaan utama associated type dengan parameter generik pada trait?',
       options: [
-        'Associated type hanya boleh satu per tipe; parameter generik boleh banyak implementasi',
-        'Associated type lebih lambat',
-        'Parameter generik tidak bisa dipakai di method',
-        'Associated type tidak boleh punya default',
+        'Associated type ditentukan sekali per impl; parameter generik bisa punya banyak impl',
+        'Associated type dipilih pemanggil, parameter generik dipilih pembuat impl',
+        'Associated type diperiksa saat runtime, parameter generik saat kompilasi',
+        'Associated type hanya untuk tipe angka, parameter generik untuk semua tipe',
       ],
       answer: 0,
       explain:
@@ -656,10 +661,10 @@ fn main() {
     {
       q: 'Kenapa `Iterator` memakai associated type `Item` dan bukan `Iterator<T>`?',
       options: [
-        'Karena satu iterator hanya punya satu tipe elemen, jadi tidak perlu banyak impl',
-        'Karena generic tidak bisa dipakai di `Iterator`',
-        'Karena `Item` lebih cepat diakses',
-        'Karena `Iterator` butuh lebih dari satu parameter',
+        'Karena satu iterator hanya menghasilkan satu tipe elemen',
+        'Karena `Iterator` dibuat sebelum Rust mendukung parameter generik',
+        'Karena `Item` bisa berganti tipe di setiap pemanggilan `next`',
+        'Karena parameter generik tidak boleh dipakai di dalam `Option`',
       ],
       answer: 0,
       explain:
@@ -668,10 +673,10 @@ fn main() {
     {
       q: 'Apa fungsi method default pada trait?',
       options: [
-        'Memberi implementasi siap pakai yang boleh ditimpa tipe pengimplementasi',
-        'Membuat method bisa dipanggil tanpa trait',
-        'Memberi nilai balik nol',
-        'Membuat trait menjadi sealed',
+        'Memberi implementasi siap pakai yang boleh ditimpa',
+        'Membuat trait bisa dipakai tanpa menulis `impl` sama sekali',
+        'Memberi nilai awal untuk field yang belum diisi',
+        'Mencegah tipe lain menimpa perilaku method itu',
       ],
       answer: 0,
       explain:
@@ -680,10 +685,10 @@ fn main() {
     {
       q: 'Kenapa blanket impl menghalangi impl khusus untuk satu tipe?',
       options: [
-        'Karena compiler tidak bisa memastikan impl mana yang dipakai, sehingga melaporkan E0119',
-        'Karena blanket impl menghapus tipe itu',
-        'Karena impl khusus butuh `unsafe`',
-        'Karena blanket impl hanya berlaku untuk `&str`',
+        'Karena dua impl akan berlaku untuk tipe yang sama (E0119)',
+        'Karena blanket impl hanya boleh ditulis di dalam pustaka standar',
+        'Karena impl khusus selalu menang dan membuat blanket impl mati',
+        'Karena trait dengan blanket impl otomatis menjadi privat',
       ],
       answer: 0,
       explain:
@@ -692,10 +697,10 @@ fn main() {
     {
       q: 'Apa yang diatur orphan rule?',
       options: [
-        'Kamu hanya boleh menulis `impl Trait for Tipe` bila trait atau tipe itu berasal dari crate-mu',
-        'Kamu tidak boleh menulis trait baru',
-        'Kamu tidak boleh memakai tipe dari crate lain',
-        'Kamu harus menulis `unsafe impl` untuk tipe asing',
+        'Impl hanya boleh ditulis kalau trait atau tipenya berasal dari crate-mu',
+        'Setiap trait harus punya paling sedikit satu impl di crate yang sama',
+        'Trait dari crate lain hanya boleh dipakai lewat `dyn Trait`',
+        'Tipe yang tidak dipakai di mana pun akan dibuang compiler',
       ],
       answer: 0,
       explain:

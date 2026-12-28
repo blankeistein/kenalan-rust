@@ -161,17 +161,13 @@ struct Simpul {
 impl Pohon {
     fn sisip(&mut self, nilai: i32) {
         let mut kini = &mut self.akar;
-        loop {
-            match kini {
-                None => {
-                    *kini = Some(Box::new(Simpul { nilai, kiri: None, kanan: None }));
-                    return;
-                }
-                Some(s) if nilai < s.nilai => kini = &mut s.kiri,
-                Some(s) if nilai > s.nilai => kini = &mut s.kanan,
-                Some(_) => return,
+        while let Some(s) = kini {
+            if nilai == s.nilai {
+                return; // sudah ada
             }
+            kini = if nilai < s.nilai { &mut s.kiri } else { &mut s.kanan };
         }
+        *kini = Some(Box::new(Simpul { nilai, kiri: None, kanan: None }));
     }
 
     fn berisi(&self, nilai: i32) -> bool {
@@ -281,7 +277,7 @@ fn main() {
     println!("dfs = {}", dfs(&graf, "a").join(" -> "));
 }`,
       output: `bfs = a -> b -> c -> d -> e
-dfs = a -> c -> e -> b -> d`,
+dfs = a -> c -> e -> d -> b`,
     },
     {
       kind: 'p',
@@ -435,17 +431,13 @@ struct Simpul {
 impl Pohon {
     fn sisip(&mut self, nilai: i32) {
         let mut kini = &mut self.akar;
-        loop {
-            match kini {
-                None => {
-                    *kini = Some(Box::new(Simpul { nilai, kiri: None, kanan: None }));
-                    return;
-                }
-                Some(s) if nilai < s.nilai => kini = &mut s.kiri,
-                Some(s) if nilai > s.nilai => kini = &mut s.kanan,
-                Some(_) => return,
+        while let Some(s) = kini {
+            if nilai == s.nilai {
+                return; // sudah ada
             }
+            kini = if nilai < s.nilai { &mut s.kiri } else { &mut s.kanan };
         }
+        *kini = Some(Box::new(Simpul { nilai, kiri: None, kanan: None }));
     }
 
     fn kedalaman(&self) -> usize {
@@ -522,10 +514,10 @@ fn main() {
     {
       q: 'Kenapa simpul berikutnya pada linked list disimpan dalam `Box`?',
       options: [
-        'Karena ukuran list tidak diketahui saat kompilasi, jadi data diletakkan di heap',
-        'Karena `Box` membuat data immutable',
-        'Karena `Box` mempercepat pencarian',
-        'Karena tanpa `Box` list tidak bisa dicetak',
+        'Karena tanpa `Box` ukuran simpulnya tidak terhingga',
+        'Karena `Box` membuat simpulnya bisa dimiliki beberapa variabel',
+        'Karena simpul di heap lebih cepat dibaca daripada di stack',
+        'Karena `Option` hanya bisa membungkus tipe yang berupa penunjuk',
       ],
       answer: 0,
       explain:
@@ -540,7 +532,12 @@ fn main() {
     },
     {
       q: 'Apa yang dikembalikan `BinaryHeap::pop` pada heap berisi 5, 1, 9, 3?',
-      options: ['`Some(9)`', '`Some(1)`', '`Some(5)`', '`None`'],
+      options: [
+        '`Some(9)`, yang terbesar',
+        '`Some(3)`, yang terakhir dimasukkan',
+        '`Some(1)`, yang terkecil',
+        '`Some(5)`, yang pertama dimasukkan',
+      ],
       answer: 0,
       explain:
         '`BinaryHeap` adalah max-heap, jadi yang terbesar keluar lebih dulu. Untuk min-heap, bungkus dengan `Reverse`.',
@@ -548,10 +545,10 @@ fn main() {
     {
       q: 'Apa yang terjadi bila BST diisi nilai yang sudah terurut menaik?',
       options: [
-        'Pohon menjadi rantai, dan operasi turun menjadi O(n)',
-        'Pohon otomatis menyeimbangkan diri',
-        'Penyisipan gagal',
-        'Nilai terbesar menjadi akar',
+        'Pohonnya menjadi rantai dan pencarian menjadi O(n)',
+        'Pohonnya menyeimbangkan diri supaya tetap O(log n)',
+        'Penyisipan ditolak setelah nilai yang kedua',
+        'Nilai terbesar naik menjadi akar yang baru',
       ],
       answer: 0,
       explain:
@@ -567,10 +564,10 @@ fn main() {
     {
       q: 'Kenapa BFS memakai `VecDeque` sedangkan DFS memakai stack?',
       options: [
-        'BFS memproses simpul tertua dulu, DFS memproses yang terbaru dulu',
-        'BFS butuh urutan terurut',
-        'DFS tidak bisa memakai queue',
-        'Keduanya sama saja',
+        'BFS memproses simpul tertua dulu, DFS yang terbaru dulu',
+        'BFS mencari yang terdekat lebih dulu, jadi antreannya harus terurut',
+        'DFS mengunjungi simpul dua kali, dan stack mencegah pengulangan itu',
+        'BFS butuh akses acak ke tengah antrean, sedangkan DFS tidak',
       ],
       answer: 0,
       explain:
@@ -579,10 +576,10 @@ fn main() {
     {
       q: 'Apa yang wajib dilakukan saat menelusuri graph yang punya siklus?',
       options: [
-        'Mencatat simpul yang sudah dilihat agar tidak berputar selamanya',
-        'Mengurutkan simpul lebih dulu',
-        'Memakai graph berbobot',
-        'Membatasi kedalaman ke 100',
+        'Mencatat simpul yang sudah dikunjungi supaya tidak berputar selamanya',
+        'Mengurutkan semua simpul sebelum penelusuran dimulai',
+        'Menghapus sisi yang sudah dilewati dari graph aslinya',
+        'Membatasi kedalaman sebanyak jumlah sisi pada graph',
       ],
       answer: 0,
       explain:
@@ -591,10 +588,10 @@ fn main() {
     {
       q: 'Apa yang didapat iterator buatan sendiri setelah `impl Iterator`?',
       options: [
-        'Semua adaptor std seperti `map`, `filter`, `take`, dan `collect`',
-        'Hanya `next`',
-        'Kemampuan menjadi `Vec` secara otomatis',
-        'Implementasi `Index`',
+        'Semua adaptor seperti `map`, `filter`, dan `take`',
+        'Akses elemen lewat indeks seperti pada `Vec`',
+        'Kemampuan ditelusuri mundur dengan `rev`',
+        'Pengurutan otomatis lewat method `sort`',
       ],
       answer: 0,
       explain:

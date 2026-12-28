@@ -40,7 +40,7 @@ export const chTestingLanjut: Chapter = {
       code: `[package]
 name = "kasir"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dev-dependencies]
 proptest = "1"
@@ -518,9 +518,9 @@ mod tests {
       q: 'Di mana modul `#[cfg(test)] mod tests` biasanya diletakkan agar bisa menguji item privat?',
       options: [
         'Di berkas yang sama dengan kode yang diuji',
-        'Hanya di folder `tests/`',
-        'Di `benches/`',
-        'Di `src/main.rs` saja',
+        'Di folder `tests/`, satu berkas untuk tiap modul',
+        'Di `src/tests.rs` yang dideklarasikan dengan `pub mod`',
+        'Di `benches/`, bersama kode pengukuran',
       ],
       answer: 0,
       explain:
@@ -529,10 +529,10 @@ mod tests {
     {
       q: 'Apa keuntungan uji berbasis tabel dibanding menyalin test per kasus?',
       options: [
-        'Satu badan test untuk banyak kasus, dengan pesan gagal yang menyebut kasusnya',
-        'Test berjalan paralel lebih cepat',
-        'Tidak perlu `assert`',
-        'Cakupan otomatis menjadi 100%',
+        'Kasus baru cukup satu baris, dan pesan gagal menyebut kasusnya',
+        'Setiap baris tabel berjalan di thread sendiri sehingga lebih cepat',
+        'Compiler memeriksa bahwa tabelnya memuat semua kemungkinan input',
+        'Test berhenti di kasus pertama tanpa perlu menulis pesan',
       ],
       answer: 0,
       explain:
@@ -542,9 +542,9 @@ mod tests {
       q: 'Bagaimana `proptest` mengetahui bahwa sebuah properti dilanggar?',
       options: [
         'Lewat `prop_assert!` di dalam blok `proptest!`',
-        'Dengan membandingkan berkas snapshot',
-        'Dengan menghitung baris yang dieksekusi',
-        'Lewat `println!`',
+        'Dengan membandingkan hasilnya dengan snapshot dari run sebelumnya',
+        'Dengan menghitung cabang kode yang belum pernah dijalankan',
+        'Dengan mencoba semua nilai yang mungkin satu per satu',
       ],
       answer: 0,
       explain:
@@ -553,10 +553,10 @@ mod tests {
     {
       q: 'Apa arti "shrinking" pada proptest?',
       options: [
-        'Menyederhanakan input yang gagal ke contoh terkecil yang masih gagal',
-        'Memperkecil ukuran biner uji',
-        'Menjalankan lebih sedikit iterasi',
-        'Menghapus test yang gagal',
+        'Menyederhanakan input yang gagal sampai didapat contoh terkecilnya',
+        'Mengurangi jumlah percobaan supaya test selesai lebih cepat',
+        'Memperkecil rentang input acak setiap kali test lolos',
+        'Menghapus kasus uji yang hasilnya selalu sama',
       ],
       answer: 0,
       explain:
@@ -566,9 +566,9 @@ mod tests {
       q: 'Perintah apa yang memeriksa snapshot usang di CI?',
       options: [
         '`cargo insta test --check`',
-        '`cargo test --release`',
         '`cargo insta review`',
-        '`cargo llvm-cov`',
+        '`cargo insta accept`',
+        '`cargo test --snapshots`',
       ],
       answer: 0,
       explain:
@@ -577,10 +577,10 @@ mod tests {
     {
       q: 'Kenapa snapshot tidak cocok untuk memeriksa satu angka hasil perhitungan?',
       options: [
-        'Karena niat ujinya tidak terbaca dan snapshot mudah disetujui tanpa diperiksa',
-        'Karena snapshot tidak bisa menyimpan angka',
-        'Karena snapshot lebih lambat',
-        'Karena snapshot hanya untuk JSON',
+        'Karena maksud ujinya tidak terbaca dan mudah disetujui tanpa dicek',
+        'Karena snapshot hanya bisa menyimpan teks berformat JSON atau YAML',
+        'Karena angka selalu dibulatkan saat snapshot disimpan ke berkas',
+        'Karena snapshot harus dibuat ulang setiap kali test dijalankan',
       ],
       answer: 0,
       explain:
@@ -589,10 +589,10 @@ mod tests {
     {
       q: 'Kenapa pendekatan trait + implementasi palsu sering lebih baik daripada framework mock?',
       options: [
-        'Karena desain bergantung pada antarmuka kecil, mudah dibaca, dan tidak butuh dependensi',
-        'Karena framework mock tidak bisa dipakai di Rust',
-        'Karena implementasi palsu selalu lebih cepat',
-        'Karena `mockall` hanya untuk async',
+        'Karena lebih mudah dibaca dan tidak menambah dependensi',
+        'Karena framework mock di Rust hanya bekerja untuk fungsi async',
+        'Karena implementasi palsu ikut dipakai di build produksi',
+        'Karena mock tidak bisa memeriksa apakah sebuah method dipanggil',
       ],
       answer: 0,
       explain:
@@ -601,10 +601,10 @@ mod tests {
     {
       q: 'Pada contoh `Notifikasi`, kenapa pemeriksaan `palsu.tercatat` diletakkan setelah blok `{ ... }`?',
       options: [
-        'Karena `Notifikasi` meminjam `palsu` secara mutable selama ia hidup',
-        'Karena `Vec` tidak bisa dibaca di dalam blok',
-        'Karena `assert!` harus di luar blok',
-        'Karena `Notifikasi::baru` memindahkan `palsu`',
+        'Karena `palsu` masih dipinjam mutable selama `Notifikasi` hidup',
+        'Karena `Notifikasi::baru` mengambil alih `palsu` untuk selamanya',
+        'Karena `assert!` tidak boleh dipakai di dalam blok bersarang',
+        'Karena isi `tercatat` baru ditulis saat fungsi test selesai',
       ],
       answer: 0,
       explain:
@@ -613,10 +613,10 @@ mod tests {
     {
       q: 'Apa yang diukur `cargo llvm-cov`?',
       options: [
-        'Baris dan cabang kode yang dieksekusi oleh uji',
-        'Kecepatan kompilasi',
-        'Jumlah dependensi',
-        'Kualitas logika program',
+        'Baris dan cabang yang dijalankan oleh test',
+        'Berapa lama tiap test berjalan dibanding run sebelumnya',
+        'Berapa persen fungsi publik yang punya dokumentasi',
+        'Seberapa besar kemungkinan kodenya mengandung bug',
       ],
       answer: 0,
       explain:
@@ -625,10 +625,10 @@ mod tests {
     {
       q: 'Kenapa uji async tidak boleh bergantung pada urutan eksekusi task?',
       options: [
-        'Karena penjadwalan runtime tidak dijamin dan bisa berbeda antar mesin',
-        'Karena `tokio` selalu menjalankan task berurutan',
-        'Karena uji async berjalan di thread yang sama',
-        'Karena `await` menghapus task',
+        'Karena urutan penjadwalan task tidak dijamin dan bisa berbeda di tiap mesin',
+        'Karena `tokio` selalu menjalankan task dari yang paling baru dibuat',
+        'Karena task yang belum selesai dibatalkan saat test berikutnya mulai',
+        'Karena `#[tokio::test]` mengacak urutan setiap baris `await`',
       ],
       answer: 0,
       explain:

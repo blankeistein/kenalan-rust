@@ -287,7 +287,7 @@ fn main() {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 11 — Penghitung kata paralel',
+      title: 'Latihan 1 — Penghitung kata paralel',
       prompt:
         'Bagi `Vec<String>` berisi 4 baris teks. Setiap baris diproses thread terpisah yang mengembalikan jumlah kata. Gabungkan hasilnya dan cetak total kata. Gunakan `thread::spawn` + `join`, bukan mutex.',
       lang: 'rust',
@@ -345,10 +345,10 @@ fn main() {
     {
       q: 'Kenapa closure yang dikirim ke `thread::spawn` biasanya memakai `move`?',
       options: [
-        'Agar lebih cepat',
-        'Agar closure memiliki datanya sendiri dan tidak meminjam variabel lokal yang bisa hilang',
-        'Karena closure tanpa `move` tidak valid',
-        'Agar bisa mengembalikan nilai',
+        'Agar thread baru mendapat prioritas penjadwalan yang lebih tinggi',
+        'Agar closure memiliki datanya, bukan meminjam variabel lokal',
+        'Agar variabel yang ditangkap otomatis dibungkus `Arc`',
+        'Agar closure bisa dipanggil lebih dari satu kali oleh thread',
       ],
       answer: 1,
       explain:
@@ -357,10 +357,10 @@ fn main() {
     {
       q: 'Apa fungsi `Arc<T>` dalam pola `Arc<Mutex<T>>`?',
       options: [
-        'Mengunci data',
-        'Menyediakan kepemilikan bersama antar thread dengan hitungan referensi atomik',
-        'Menyalin data ke setiap thread',
-        'Menggantikan Mutex',
+        'Mengunci data supaya hanya satu thread yang bisa membacanya',
+        'Membagi kepemilikan data ke beberapa thread dengan penghitung atomik',
+        'Menyalin data ke setiap thread supaya tidak perlu dikunci',
+        'Membuka kunci otomatis kalau thread yang memegangnya panic',
       ],
       answer: 1,
       explain:
@@ -369,10 +369,10 @@ fn main() {
     {
       q: 'Kapan loop `for pesan in penerima` berhenti?',
       options: [
-        'Setelah 100 pesan',
-        'Saat channel ditutup, yaitu ketika semua `Sender` di-drop',
-        'Saat pesan kosong diterima',
-        'Tidak pernah berhenti',
+        'Saat pesan kosong diterima dari salah satu pengirim',
+        'Saat semua `Sender`, termasuk hasil `clone`, sudah di-drop',
+        'Saat tidak ada pesan baru selama batas waktu bawaan',
+        'Saat pengirim pertama selesai mengirim semua pesannya',
       ],
       answer: 1,
       explain:
@@ -381,10 +381,10 @@ fn main() {
     {
       q: 'Mengapa `Rc<T>` tidak bisa dikirim ke thread lain?',
       options: [
-        'Karena terlalu besar',
-        'Karena penghitung referensinya tidak atomik sehingga bisa rusak bila diakses bersamaan',
-        'Karena `Rc` hanya untuk string',
-        'Karena `Rc` tidak punya `Clone`',
+        'Karena ukurannya tidak diketahui saat kompilasi',
+        'Karena penghitung referensinya bisa rusak bila diakses bersamaan',
+        'Karena isinya selalu mutable dan bisa diubah siapa saja',
+        'Karena `Rc` dibuang begitu thread asalnya selesai',
       ],
       answer: 1,
       explain:
@@ -393,10 +393,10 @@ fn main() {
     {
       q: 'Apa keuntungan channel (`mpsc`) dibanding `Arc<Mutex<T>>`?',
       options: [
-        'Data dikirim sebagai pesan sehingga kepemilikan berpindah, bukan dibagi',
-        'Channel selalu lebih cepat',
-        'Channel menghapus kebutuhan akan thread',
-        'Channel bisa dipakai lintas proses',
+        'Pesan berpindah kepemilikan, jadi tidak ada data yang dibagi',
+        'Channel tidak pernah memblokir, sedangkan `Mutex` selalu memblokir',
+        'Channel menyimpan salinan pesan sehingga data tidak pernah hilang',
+        'Channel bisa dibaca banyak penerima sekaligus tanpa `clone`',
       ],
       answer: 0,
       explain:
@@ -405,10 +405,10 @@ fn main() {
     {
       q: 'Apa yang dijamin `Send` dan `Sync`?',
       options: [
-        '`Send` aman dipindah antar thread; `Sync` aman dipakai bersama lewat referensi',
-        '`Send` untuk fungsi, `Sync` untuk struct',
-        'Keduanya menjamin eksekusi paralel otomatis',
-        'Keduanya hanya berlaku untuk tipe angka',
+        '`Send` aman dipindah antar thread; `Sync` aman dipinjam bersama',
+        '`Send` untuk data di heap; `Sync` untuk data di stack',
+        '`Send` berarti tipe bisa disalin; `Sync` berarti tipe bisa diubah',
+        '`Send` berlaku antar proses; `Sync` berlaku antar thread',
       ],
       answer: 0,
       explain:

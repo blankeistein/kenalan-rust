@@ -27,16 +27,16 @@ export const ch01: Chapter = {
         ['`rustc`', 'Compiler; jarang dipanggil langsung', '`rustc --version`'],
         ['`cargo`', 'Build, test, dependency, rilis', '`cargo new`, `cargo run`'],
         ['`rust-analyzer`', 'Autocomplete dan error di editor', 'Dipasang di ekstensi editor'],
-        ['`rustfmt` + `clippy`', 'Format dan lint (bab 18)', '`cargo fmt`, `cargo clippy`'],
+        ['`rustfmt` + `clippy`', 'Format dan lint (bab [[bab:tooling]])', '`cargo fmt`, `cargo clippy`'],
       ],
     },
     {
       kind: 'p',
-      text: 'Rust adalah bahasa pemrograman sistem yang cepat seperti C++ tetapi dengan jaminan keamanan memori yang diperiksa saat kompilasi. Tidak ada garbage collector, tidak ada null yang tiba-tiba muncul, dan tidak ada data race di kode aman (safe). Semua jaminan itu datang dari satu ide besar bernama **ownership**, yang akan kita pelajari di bab 4.',
+      text: 'Rust adalah bahasa pemrograman sistem yang cepat seperti C++ tetapi dengan jaminan keamanan memori yang diperiksa saat kompilasi. Tidak ada garbage collector, tidak ada null yang tiba-tiba muncul, dan tidak ada data race di kode aman (safe). Semua jaminan itu datang dari satu ide besar bernama **ownership**, yang akan kita pelajari di bab [[bab:ownership]].',
     },
     {
       kind: 'p',
-      text: 'Rust dipakai di kernel Linux, Firefox (mesin Servo), Windows, Cloudflare, Discord, Dropbox, dan AWS. Bahasa ini juga populer untuk WebAssembly, CLI, dan layanan jaringan berperforma tinggi.',
+      text: 'Rust dipakai di kernel Linux, Firefox (mesin CSS-nya berasal dari proyek Servo), Windows, Cloudflare, Discord, Dropbox, dan AWS. Bahasa ini juga populer untuk WebAssembly, CLI, dan layanan jaringan berperforma tinggi.',
     },
     {
       kind: 'table',
@@ -62,8 +62,12 @@ source "$HOME/.cargo/env"
 
 rustc --version
 cargo --version`,
-      output: `rustc 1.83.0 (90b35a623 2024-11-26)
-cargo 1.83.0 (5ffbef321 2024-10-29)`,
+      output: `rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)`,
+    },
+    {
+      kind: 'p',
+      text: 'Rust merilis versi stabil baru setiap enam minggu, jadi angka di komputermu boleh lebih baru. Yang penting minimal 1.85, versi pertama yang mendukung edition 2024 di materi ini. Editor di aplikasi ini memakai compiler yang lebih lama dengan edition 2021, jadi bunyi pesan error-nya kadang sedikit berbeda.',
     },
     {
       kind: 'callout',
@@ -135,7 +139,7 @@ Hello, world!`,
       code: `[package]
 name = "sapa"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]`,
     },
@@ -153,7 +157,7 @@ Halo juga, dunia!`,
     },
     {
       kind: 'p',
-      text: 'Perhatikan `{nama}`: sejak Rust 2021, nama variabel bisa langsung disisipkan ke dalam kurung kurawal. Ini setara dengan `println!("Halo, {}!", nama)` tetapi lebih ringkas.',
+      text: 'Perhatikan `{nama}`: sejak Rust 1.58, nama variabel bisa langsung disisipkan ke dalam kurung kurawal. Ini setara dengan `println!("Halo, {}!", nama)` tetapi lebih ringkas.',
     },
     {
       kind: 'table',
@@ -194,7 +198,7 @@ Halo juga, dunia!`,
     { kind: 'h', text: 'Editor dan rust-analyzer' },
     {
       kind: 'p',
-      text: 'Pasang ekstensi **rust-analyzer** di VS Code, Neovim, atau JetBrains. Ekstensi ini memberi autocomplete, lompat ke definisi, inline type hint, dan quick fix yang akurat karena memakai compiler asli.',
+      text: 'Pasang ekstensi **rust-analyzer** di VS Code, Neovim, atau JetBrains. Ekstensi ini memberi autocomplete, lompat ke definisi, inline type hint, dan quick fix sambil kamu mengetik. Analisisnya memakai mesin sendiri, sedangkan daftar error saat berkas disimpan berasal dari `cargo check`.',
     },
     {
       kind: 'ul',
@@ -225,7 +229,7 @@ Halo juga, dunia!`,
       lang: 'rust',
       solution: `fn main() {
     // ganti dengan keluaran rustc --version di komputermu
-    let versi = "rustc 1.83.0";
+    let versi = "rustc 1.100.1";
     println!("Toolchain: {versi}");
     println!("Mari belajar ownership dari nol.");
 }`,
@@ -252,10 +256,10 @@ fn main() {
     {
       q: 'Apa keuntungan utama Rust dibanding bahasa dengan garbage collector?',
       options: [
-        'Sintaksnya lebih pendek',
+        'Ukuran biner selalu lebih kecil karena tidak ada pustaka standar',
         'Tidak ada jeda GC karena manajemen memori diperiksa saat kompilasi',
-        'Rust berjalan di browser tanpa kompilasi',
-        'Rust tidak membutuhkan tipe data',
+        'Memori dibebaskan manual oleh programmer sehingga lebih terkendali',
+        'Program tidak perlu dikompilasi ulang untuk sistem operasi lain',
       ],
       answer: 1,
       explain:
@@ -263,7 +267,12 @@ fn main() {
     },
     {
       q: 'Perintah untuk membuat proyek binary baru adalah...',
-      options: ['cargo init', 'cargo new nama', 'cargo create nama', 'cargo build --new'],
+      options: [
+        'cargo start nama',
+        'cargo new nama',
+        'cargo create nama',
+        'cargo build --new nama',
+      ],
       answer: 1,
       explain:
         '`cargo new nama` membuat proyek binary berikut folder src, Cargo.toml, dan git repository. Tambahkan `--lib` untuk library.',
@@ -271,10 +280,10 @@ fn main() {
     {
       q: 'Kenapa `cargo check` lebih cepat dari `cargo build`?',
       options: [
-        'Karena tidak memeriksa tipe',
-        'Karena tidak menjalankan codegen (tidak menghasilkan binary)',
-        'Karena melewati borrow checker',
-        'Karena memakai mode release',
+        'Karena melewati pemeriksaan tipe dan hanya membaca sintaks',
+        'Karena berhenti sebelum tahap menghasilkan kode mesin (codegen)',
+        'Karena borrow checker baru dijalankan saat `cargo build`',
+        'Karena memakai profil release yang lebih teroptimasi',
       ],
       answer: 1,
       explain:
@@ -283,10 +292,10 @@ fn main() {
     {
       q: 'Apa itu `println!`?',
       options: [
-        'Fungsi biasa dari std',
-        'Method pada tipe String',
+        'Fungsi std yang menerima jumlah argumen tak terbatas',
+        'Method milik tipe `String` untuk menulis ke layar',
         'Macro yang memeriksa format string saat kompilasi',
-        'Operator bawaan bahasa',
+        'Kata kunci bawaan bahasa, sama seperti `let`',
       ],
       answer: 2,
       explain:
@@ -295,10 +304,10 @@ fn main() {
     {
       q: 'Apa yang dilakukan `cargo build` dibanding `rustc main.rs`?',
       options: [
-        'Membaca `Cargo.toml`, mengunduh dependensi, lalu mengompilasi seluruh paket ke `target/`',
-        'Hanya memeriksa sintaks tanpa menghasilkan biner',
-        'Menjalankan program setelah dikompilasi',
-        'Mengunggah kode ke crates.io',
+        'Mengurus dependensi, lalu mengompilasi seluruh paket ke folder `target/`',
+        'Mengompilasi satu berkas saja, tetapi dengan optimasi yang lebih tinggi',
+        'Memeriksa tipe seluruh paket tanpa menghasilkan biner di `target/`',
+        'Mengompilasi paket, menjalankan semua test, lalu membuat dokumentasi',
       ],
       answer: 0,
       explain:
@@ -308,9 +317,9 @@ fn main() {
       q: 'Di mana fungsi `main` harus berada pada program Rust biasa?',
       options: [
         'Di crate root paket biner, yaitu `src/main.rs`',
-        'Di berkas mana pun asalkan bernama `main.rs`',
-        'Di dalam `Cargo.toml`',
-        'Di dalam modul `tests`',
+        'Di berkas mana pun dalam `src/`, asalkan fungsinya bernama `main`',
+        'Di `src/lib.rs`, lalu dipanggil otomatis oleh cargo',
+        'Di berkas yang namanya sama dengan nama paket',
       ],
       answer: 0,
       explain:

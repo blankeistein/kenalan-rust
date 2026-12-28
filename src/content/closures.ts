@@ -400,10 +400,10 @@ fn main() {
     {
       q: 'Apa yang membuat closure berbeda dari fungsi biasa?',
       options: [
-        'Closure selalu lebih cepat',
-        'Closure bisa menangkap variabel dari lingkungan sekitarnya',
-        'Closure tidak punya parameter',
-        'Closure hanya bisa dipanggil sekali',
+        'Closure selalu di-inline sehingga tidak punya biaya pemanggilan',
+        'Closure bisa menangkap dan memakai variabel dari scope tempat ia dibuat',
+        'Closure wajib menuliskan tipe parameter dan tipe kembaliannya',
+        'Closure hanya bisa dipanggil sekali, lalu dibuang',
       ],
       answer: 1,
       explain:
@@ -412,10 +412,10 @@ fn main() {
     {
       q: 'Kapan `move` wajib dipakai pada closure?',
       options: [
-        'Setiap kali closure punya parameter',
-        'Saat closure mengembalikan nilai',
-        'Saat closure dikirim ke thread lain atau harus hidup lebih lama dari variabel yang ditangkap',
-        'Saat closure disimpan di `Vec`',
+        'Setiap kali closure menerima parameter bertipe non-`Copy`',
+        'Saat closure mengubah variabel yang ditangkapnya',
+        'Saat closure bisa hidup lebih lama daripada variabel yang ditangkapnya',
+        'Saat closure dikirim sebagai argumen ke `map` atau `filter`',
       ],
       answer: 2,
       explain:
@@ -431,10 +431,10 @@ fn main() {
     {
       q: 'Kenapa `angka.iter().map(|n| n * 2)` tidak langsung mengerjakan apa pun?',
       options: [
-        'Karena `map` dibuang compiler',
-        'Karena iterator bersifat malas: adaptor hanya membungkus, eksekusi terjadi saat dikonsumsi',
-        'Karena `iter()` mengembalikan `None`',
-        'Karena closure harus diberi `move`',
+        'Karena `iter()` meminjam, dan `map` membutuhkan kepemilikan penuh',
+        'Karena iterator malas: baru bekerja saat dikonsumsi',
+        'Karena hasil `map` dibuang compiler kalau tidak diberi tipe',
+        'Karena `map` berjalan di thread lain dan belum sempat selesai',
       ],
       answer: 1,
       explain:
@@ -450,10 +450,10 @@ fn main() {
     {
       q: 'Apa bedanya `fn(i32) -> i32` dengan `impl Fn(i32) -> i32`?',
       options: [
-        'Tidak ada bedanya sama sekali',
-        '`fn` adalah pointer fungsi tanpa data; `impl Fn` juga menerima closure yang menangkap variabel',
-        '`impl Fn` tidak bisa dipanggil',
-        '`fn` hanya untuk method',
+        '`fn` diperiksa saat runtime, sedangkan `impl Fn` diperiksa saat kompilasi',
+        '`fn` tidak membawa data; `impl Fn` juga menerima closure yang menangkap variabel',
+        '`fn` hanya untuk method di blok impl, `impl Fn` untuk fungsi bebas',
+        '`impl Fn` hanya menerima closure, tidak bisa menerima fungsi biasa',
       ],
       answer: 1,
       explain:

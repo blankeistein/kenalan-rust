@@ -33,7 +33,7 @@ const UNIT = [
   { mulai: 'pengenalan', judul: 'Langkah pertama', isi: 'Sintaks dasar sampai membaca error' },
   { mulai: 'ownership', judul: 'Cara pikir Rust', isi: 'Ownership, tipe data, dan error' },
   { mulai: 'generik-trait', judul: 'Kode yang tumbuh', isi: 'Trait, modul, dan pengujian' },
-  { mulai: 'async', judul: 'Layanan dan data', isi: 'HTTP, database, dan autentikasi' },
+  { mulai: 'serde-io', judul: 'Layanan dan data', isi: 'JSON, HTTP, database, dan autentikasi' },
   { mulai: 'macro', judul: 'Bengkel veteran', isi: 'Macro, performa, sampai rilis' },
 ]
 

@@ -12,18 +12,19 @@ dengan React, Vite, dan Tailwind CSS v4.
   instalasi, dasar bahasa, kendali alur, input/output dan format teks, membaca error compiler,
   angka/teks/konversi, ownership, struct/enum, koleksi, proyek catatan terminal, error handling,
   closure, generik/trait/lifetime, trait lanjutan (konversi & operator), modul & Cargo, testing,
-  pengujian lanjutan, smart pointer, konkurensi, async, layanan HTTP dengan axum, database sqlx,
-  logging & tracing, API dengan autentikasi, serde & I/O, regex & waktu, macro, tooling, performa,
+  pengujian lanjutan, smart pointer, konkurensi, serde & I/O, async, layanan HTTP dengan axum, database sqlx,
+  logging & tracing, API dengan autentikasi, regex & waktu, macro, tooling, performa,
   pola desain, struktur data, unsafe/FFI, WebAssembly & embedded, publikasi crate, dan proyek CLI
   pencatat tugas.
-- 229 sub-bab bernomor (mis. 4.2). Tiap bab punya daftar isi sendiri, tautan langsung
+- 231 sub-bab bernomor (mis. 4.2). Tiap bab punya daftar isi sendiri, tautan langsung
   `#/bab/<slug>/<sub-bab>`, dan tanda selesai per sub-bab yang disimpan di `localStorage`.
-- 318 contoh kode dengan penyorotan sintaks dan tombol salin; 236 di antaranya menyertakan
+- 323 contoh kode dengan penyorotan sintaks dan tombol salin; 239 di antaranya menyertakan
   blok "Keluaran".
-- 84 latihan bersolusi (bisa dibuka/tutup) dan 240 soal kuis dengan pembahasan — setiap bab
+- 85 latihan bersolusi (bisa dibuka/tutup) dan 240 soal kuis dengan pembahasan — setiap bab
   minimal dua latihan dan enam soal.
 - Halaman kuis tersendiri per bab (`#/kuis/<slug>`): satu soal per layar, tombol
   Sebelumnya/Periksa/Lanjut dengan pembahasan langsung, lalu skor akhir dan kunci tiap soal.
+  Urutan pilihan diacak di setiap percobaan.
   Skor terbaik disimpan di `localStorage`.
 - Tiap latihan punya tombol **Playground** yang membuka editor di tab baru dengan kode awal
   latihan tersebut.
@@ -54,7 +55,7 @@ npm run build
 npm run preview
 ```
 
-Pemeriksaan tipe dan tes CLI:
+Pemeriksaan tipe, lalu tes CLI dan materi (rujukan bab, kunci kuis, nomor latihan):
 
 ```bash
 npm run typecheck
@@ -120,6 +121,10 @@ memenuhi tipe `Chapter`. `number` diabaikan saat tampil: nomor bab diturunkan da
 array `urutanBab`, jadi menyisipkan bab baru tidak membuat nomor lama salah. `level` harus salah
 satu dari `Pemula | Menengah | Mahir | Veteran`.
 
+Untuk merujuk bab lain, tulis `bab [[bab:ownership]]`, bukan nomornya. Penanda itu diganti nomor bab
+yang sedang berlaku, dan slug yang salah langsung menjadi error. Kuis tidak perlu memikirkan posisi
+jawaban karena pilihannya diacak, tetapi panjang jawaban benar jangan sampai mencolok.
+
 ```ts
 {
   number: 24,
@@ -135,9 +140,9 @@ satu dari `Pemula | Menengah | Mahir | Veteran`.
     { kind: 'h', text: 'Judul sub-bab pertama' }, // jadi 24.2 kalau ada pengantar
     { kind: 'code', lang: 'rust', title: 'src/main.rs', code: `fn main() {}`, output: `...` },
     { kind: 'callout', tone: 'tip', title: 'Judul', text: 'Isi catatan.' },
-    { kind: 'exercise', title: 'Latihan', prompt: 'Instruksi.', solution: 'fn main() {}' },
+    { kind: 'exercise', title: 'Latihan 1 — Judul', prompt: 'Instruksi.', solution: 'fn main() {}' },
   ],
-  quiz: [{ q: 'Pertanyaan?', options: ['A', 'B'], answer: 1, explain: 'Pembahasan.' }],
+  quiz: [{ q: 'Pertanyaan?', options: ['A', 'B', 'C', 'D'], answer: 1, explain: 'Pembahasan.' }],
 }
 ```
 

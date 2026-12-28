@@ -263,7 +263,7 @@ bukan angka: "abc"
     },
     {
       kind: 'exercise',
-      title: 'Latihan 3 — FizzBuzz dengan match',
+      title: 'Latihan 1 — FizzBuzz dengan match',
       prompt:
         'Tulis program yang mencetak angka 1 sampai 15. Untuk kelipatan 3 cetak "Fizz", kelipatan 5 cetak "Buzz", kelipatan keduanya cetak "FizzBuzz". Gunakan `match` dengan pola tuple `(n % 3, n % 5)`.',
       lang: 'rust',
@@ -280,21 +280,20 @@ bukan angka: "abc"
     },
     {
       kind: 'exercise',
-      title: 'Latihan 2 — FizzBuzz 1 sampai 15',
+      title: 'Latihan 2 — Bilangan prima pertama',
       prompt:
-        'Cetak angka 1 sampai 15. Untuk kelipatan 3 cetak "Fizz", kelipatan 5 cetak "Buzz", kelipatan keduanya cetak "FizzBuzz".',
+        'Cetak semua bilangan prima dari 2 sampai 30. Untuk tiap `n`, coba pembagi mulai 2 dan berhenti lebih awal begitu ada yang habis membagi. Pakai label loop dan `continue` supaya langsung pindah ke `n` berikutnya.',
       lang: 'rust',
       solution: `fn main() {
-    for n in 1..=15 {
-        if n % 15 == 0 {
-            println!("FizzBuzz");
-        } else if n % 3 == 0 {
-            println!("Fizz");
-        } else if n % 5 == 0 {
-            println!("Buzz");
-        } else {
-            println!("{n}");
+    'angka: for n in 2..=30 {
+        let mut pembagi = 2;
+        while pembagi * pembagi <= n {
+            if n % pembagi == 0 {
+                continue 'angka; // bukan prima, lanjut ke n berikutnya
+            }
+            pembagi += 1;
         }
+        println!("{n}");
     }
 }`,
     },
@@ -317,10 +316,10 @@ bukan angka: "abc"
     {
       q: 'Apa yang wajib dipenuhi `match` agar bisa dikompilasi?',
       options: [
-        'Minimal dua cabang',
-        'Semua pola harus memakai wildcard',
-        'Harus mencakup seluruh kemungkinan nilai (exhaustive)',
-        'Setiap cabang harus mengembalikan nilai',
+        'Setidaknya ada dua cabang dan satu cabang `_`',
+        'Setiap cabang mengembalikan nilai dengan tipe yang berbeda',
+        'Semua kemungkinan nilai harus tertangani, boleh lewat `_`',
+        'Pola ditulis berurutan dari nilai terkecil',
       ],
       answer: 2,
       explain:
@@ -329,10 +328,10 @@ bukan angka: "abc"
     {
       q: 'Kapan `while let Some(x) = ...` berhenti?',
       options: [
-        'Saat x bernilai nol',
-        'Saat pola tidak lagi cocok, yaitu ketika iterator mengembalikan None',
-        'Setelah 100 iterasi',
-        'Tidak pernah berhenti',
+        'Saat `x` bernilai nol atau `false`',
+        'Saat polanya tidak cocok lagi, misalnya ketika mendapat `None`',
+        'Saat ditemukan `break`, karena tanpa itu perulangan tidak berakhir',
+        'Saat `x` keluar dari scope di akhir badan loop',
       ],
       answer: 1,
       explain:
@@ -341,10 +340,10 @@ bukan angka: "abc"
     {
       q: 'Apa fungsi `let ... else`?',
       options: [
-        'Membuat variabel global',
-        'Menangani pola yang gagal dengan mewajibkan cabang else berhenti (return/panic/continue)',
-        'Menggantikan `if let` sepenuhnya',
-        'Menunda evaluasi',
+        'Memberi nilai bawaan ke variabel kalau polanya gagal, lalu lanjut ke baris berikutnya',
+        'Menangani pola yang gagal; cabang `else` wajib keluar, misalnya dengan `return`',
+        'Membuat variabel yang nilainya baru dihitung saat pertama kali dipakai',
+        'Menjalankan cabang `else` hanya kalau variabelnya belum pernah dipakai',
       ],
       answer: 1,
       explain:
@@ -353,10 +352,10 @@ bukan angka: "abc"
     {
       q: 'Kenapa `match` lebih aman daripada rantai `if/else` untuk enum?',
       options: [
-        'Karena compiler menuntut semua varian ditangani, jadi tidak ada cabang yang terlewat',
-        'Karena `match` selalu lebih cepat dari `if`',
-        'Karena `if/else` tidak bisa memakai enum',
-        'Karena `match` menjalankan semua cabang sekaligus',
+        'Karena compiler menolak kalau ada varian yang belum ditangani, termasuk yang baru ditambahkan',
+        'Karena `match` dikompilasi menjadi tabel lompatan yang selalu lebih cepat',
+        'Karena `if/else` tidak bisa membandingkan varian enum sama sekali',
+        'Karena `match` mencoba semua cabang lalu memilih yang paling cocok',
       ],
       answer: 0,
       explain:

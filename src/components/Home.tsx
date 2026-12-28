@@ -196,9 +196,10 @@ export function Home({ track, progress }: Props) {
         <div className="mt-5 grid items-start gap-10 lg:grid-cols-[1.35fr_1fr]">
           <div>
             <p className="text-lg leading-relaxed text-pretty">
-              Rust adalah bahasa pemrograman sistem buatan Mozilla: kecepatan bahasa seperti
-              C, tetapi dengan pemeriksa memori yang menolak banyak bug sebelum programnya jalan.
-              Tidak ada garbage collector; memori dibebaskan tepat saat nilainya tidak dipakai lagi.
+              Rust adalah bahasa pemrograman sistem yang lahir di Mozilla dan kini dirawat Rust
+              Foundation bersama komunitasnya. Kecepatannya setara C, tetapi compiler-nya menolak
+              banyak bug memori sebelum programnya jalan. Tidak ada garbage collector; memori
+              dibebaskan otomatis saat pemilik nilainya keluar dari scope.
             </p>
             <dl className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
               {ALASAN.map(({ judul, isi }) => (

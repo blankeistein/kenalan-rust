@@ -45,7 +45,7 @@ export const chDatabaseSqlx: Chapter = {
       code: `[package]
 name = "layanan-catatan"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
@@ -125,7 +125,7 @@ jumlah = 1`,
     },
     {
       kind: 'p',
-      text: 'Perhatikan `?` pada placeholder. SQLite dan Postgres sama-sama menerima `?` di sqlx, sedangkan Postgres asli memakai `$1`. Selalu pakai `bind()` — jangan menyusun SQL dengan `format!`. Itu pintu masuk SQL injection.',
+      text: 'Perhatikan `?` pada placeholder. Itu gaya SQLite dan MySQL; di Postgres kamu harus menulis `$1`, `$2`, dan seterusnya, karena sqlx mengirim SQL-mu apa adanya tanpa menerjemahkannya. Selalu pakai `bind()` — jangan menyusun SQL dengan `format!`. Itu pintu masuk SQL injection.',
     },
     { kind: 'h', text: 'query! yang diperiksa saat kompilasi' },
     {
@@ -623,10 +623,10 @@ mod tests {
     {
       q: 'Apa fungsi pool koneksi?',
       options: [
-        'Menyimpan beberapa koneksi siap pakai sehingga permintaan tidak membuka koneksi baru',
-        'Menyimpan hasil kueri di cache',
-        'Membuat tabel otomatis',
-        'Mengubah SQL menjadi Rust',
+        'Meminjamkan koneksi siap pakai supaya tidak perlu membuka yang baru',
+        'Menyimpan hasil kueri supaya kueri yang sama tidak diulang',
+        'Menjalankan beberapa kueri dalam satu transaksi besar',
+        'Membagi tabel besar ke beberapa server database',
       ],
       answer: 0,
       explain:
@@ -635,10 +635,10 @@ mod tests {
     {
       q: 'Apa kelebihan `sqlx::query!` dibanding `sqlx::query`?',
       options: [
-        'SQL dan tipenya diperiksa saat kompilasi terhadap skema database',
-        'Ia berjalan lebih cepat saat runtime',
-        'Ia tidak butuh `bind()`',
-        'Ia otomatis membuat migrasi',
+        'SQL dan tipe hasilnya diperiksa terhadap skema database saat kompilasi',
+        'Kuerinya disimpan sebagai prepared statement sehingga lebih cepat',
+        'Tabel yang belum ada akan dibuat otomatis saat program dimulai',
+        'Parameternya tidak perlu diisi karena dibaca dari struct',
       ],
       answer: 0,
       explain:
@@ -647,10 +647,10 @@ mod tests {
     {
       q: 'Bagaimana build CI tanpa database tetap bisa memakai `query!`?',
       options: [
-        'Jalankan `cargo sqlx prepare` dan build dengan `SQLX_OFFLINE=true`',
-        'Matikan `query!` saat build CI',
-        'Set `DATABASE_URL` ke string kosong',
-        'Pakai `cargo build --no-db`',
+        'Simpan metadata dengan `cargo sqlx prepare`, lalu set `SQLX_OFFLINE=true`',
+        'Set `DATABASE_URL` ke string kosong supaya pemeriksaan dilewati',
+        'Ganti semua `query!` dengan `query` memakai feature flag khusus CI',
+        'Jalankan `cargo build --offline` setelah `cargo fetch`',
       ],
       answer: 0,
       explain:
@@ -658,7 +658,12 @@ mod tests {
     },
     {
       q: 'Apa yang terjadi bila `Transaction` di-drop tanpa `commit()`?',
-      options: ['Rollback: semua perubahan dibatalkan', 'Perubahan tersimpan otomatis', 'Program panic', 'Koneksi ditutup permanen'],
+      options: [
+        'Semua perubahannya dibatalkan',
+        'Perubahannya disimpan, karena drop dianggap selesai',
+        'Program panic supaya bug-nya segera terlihat',
+        'Koneksinya terkunci sampai batas waktu habis',
+      ],
       answer: 0,
       explain:
         'Drop pada transaksi menjalankan rollback. Itu sebabnya `?` yang mengembalikan galat sudah membatalkan seluruh perubahan.',
@@ -666,10 +671,10 @@ mod tests {
     {
       q: 'Kenapa menyusun SQL dengan `format!` berbahaya?',
       options: [
-        'Karena input pengguna bisa menjadi bagian perintah SQL (injection)',
-        'Karena `format!` lambat',
-        'Karena SQLite menolak string',
-        'Karena `format!` menghapus indeks',
+        'Karena input pengguna bisa berubah menjadi perintah SQL',
+        'Karena `format!` menghasilkan `String`, sedangkan sqlx butuh `&str`',
+        'Karena kueri yang panjang akan terpotong oleh database',
+        'Karena tanda kutip di dalam SQL dihapus oleh `format!`',
       ],
       answer: 0,
       explain:
@@ -677,7 +682,12 @@ mod tests {
     },
     {
       q: 'Galat database mana yang paling tepat dipetakan ke 409 Conflict?',
-      options: ['Pelanggaran unique constraint', '`RowNotFound`', '`PoolTimedOut`', 'Kesalahan sintaks SQL'],
+      options: [
+        'Pelanggaran unique constraint',
+        '`RowNotFound`',
+        '`PoolTimedOut`',
+        'Pelanggaran `NOT NULL`',
+      ],
       answer: 0,
       explain:
         'Konflik berarti permintaan bertabrakan dengan data yang sudah ada. `RowNotFound` menjadi 404, pool habis menjadi 503.',
@@ -685,10 +695,10 @@ mod tests {
     {
       q: 'Kenapa pool tidak perlu dibungkus `Arc<Mutex<_>>` untuk state axum?',
       options: [
-        'Karena pool sudah `Clone`, `Send`, dan `Sync` serta mengatur konkurensi sendiri',
-        'Karena `Arc` tidak bisa dipakai di axum',
-        'Karena `Mutex` menghapus koneksi',
-        'Karena axum menyalin pool',
+        'Karena pool sudah aman dibagi dan mengatur antreannya sendiri',
+        'Karena axum membuat pool baru untuk setiap permintaan',
+        'Karena `Mutex` hanya bisa dipakai di luar kode async',
+        'Karena pool hanya dibaca dan tidak pernah berubah',
       ],
       answer: 0,
       explain:
@@ -697,10 +707,10 @@ mod tests {
     {
       q: 'Apa aturan penting tentang migrasi yang sudah dijalankan di lingkungan lain?',
       options: [
-        'Jangan diedit; buat migrasi baru untuk memperbaiki',
-        'Boleh diedit selama belum ada di laptop sendiri',
-        'Harus dihapus setelah dijalankan',
-        'Harus digabung menjadi satu berkas',
+        'Jangan diedit lagi; tulis migrasi baru yang memperbaikinya',
+        'Boleh diedit selama nama berkas dan nomornya tidak berubah',
+        'Harus dihapus setelah berhasil supaya tidak dijalankan ulang',
+        'Harus digabung ke migrasi pertama sebelum rilis berikutnya',
       ],
       answer: 0,
       explain:
@@ -709,10 +719,10 @@ mod tests {
     {
       q: 'Apa yang dilakukan `#[sqlx::test]`?',
       options: [
-        'Membuat database baru per test dan menjalankan migrasi di dalamnya',
-        'Menjalankan test terhadap database produksi',
-        'Mengosongkan tabel setelah semua test',
-        'Membuat snapshot skema',
+        'Membuat database baru per test lengkap dengan migrasinya',
+        'Menjalankan test di dalam transaksi pada database produksi',
+        'Mengosongkan semua tabel sebelum test pertama dijalankan',
+        'Mengganti database dengan tiruan yang hidup di memori proses',
       ],
       answer: 0,
       explain:
@@ -721,10 +731,10 @@ mod tests {
     {
       q: 'Mengapa transaksi sebaiknya tidak menunggu panggilan jaringan di dalamnya?',
       options: [
-        'Karena kunci baris ditahan dan transaksi lain serta pool bisa ikut menunggu',
-        'Karena jaringan memutus transaksi otomatis',
-        'Karena `await` tidak diizinkan di dalam transaksi',
-        'Karena transaksi hanya boleh berisi satu kueri',
+        'Karena kuncinya tertahan dan permintaan lain ikut menunggu',
+        'Karena transaksi otomatis batal begitu ada `.await` selain kueri',
+        'Karena hasil panggilan jaringan tidak bisa disimpan di dalam transaksi',
+        'Karena database memutus koneksi yang membuka soket lain',
       ],
       answer: 0,
       explain:

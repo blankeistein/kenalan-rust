@@ -375,10 +375,10 @@ fn main() {
     {
       q: 'Apa keuntungan utama `dyn Trait` dibanding generic?',
       options: [
-        'Bisa menampung tipe berbeda dalam satu koleksi dan hanya menghasilkan satu salinan kode',
-        'Selalu lebih cepat saat runtime',
-        'Menghapus kebutuhan akan trait',
-        'Membuat struct bisa disalin otomatis',
+        'Tipe yang berbeda bisa disimpan dalam satu koleksi, dan kodenya cukup satu salinan',
+        'Panggilannya bisa di-inline sehingga lebih cepat daripada generic',
+        'Compiler bisa memeriksa semua tipe yang mungkin saat kompilasi',
+        'Nilainya tersimpan langsung di stack tanpa penunjuk tambahan',
       ],
       answer: 0,
       explain:
@@ -387,10 +387,10 @@ fn main() {
     {
       q: 'Kapan generic lebih baik daripada `dyn Trait`?',
       options: [
-        'Saat tipe diketahui saat kompilasi dan panggilan perlu di-inline',
-        'Saat koleksi berisi tipe campuran',
+        'Saat tipenya sudah diketahui sewaktu kompilasi',
+        'Saat koleksinya harus memuat beberapa tipe yang berbeda',
         'Saat ukuran biner harus sekecil mungkin',
-        'Saat tipe baru muncul saat runtime',
+        'Saat tipenya baru diketahui dari konfigurasi pengguna',
       ],
       answer: 0,
       explain:
@@ -399,10 +399,10 @@ fn main() {
     {
       q: 'Apa kegunaan utama newtype seperti `struct Meter(f64)`?',
       options: [
-        'Membedakan makna tipe saat kompilasi tanpa biaya memori tambahan',
-        'Mempercepat operasi aritmetika',
-        'Menambahkan garbage collector pada nilai',
-        'Membuat nilai bisa berubah dari thread lain',
+        'Mencegah satuan tertukar, tanpa biaya tambahan saat runtime',
+        'Membuat operasi aritmetika lebih cepat daripada `f64` biasa',
+        'Mengubah satuan secara otomatis saat dua tipe dijumlahkan',
+        'Menambahkan pemeriksaan batas nilai saat program berjalan',
       ],
       answer: 0,
       explain:
@@ -411,10 +411,10 @@ fn main() {
     {
       q: 'Di mana validasi sebaiknya diletakkan pada pola builder?',
       options: [
-        'Di method `build()` sebelum struct dibuat',
-        'Di setiap setter',
-        'Di pemanggil setelah struct dibuat',
-        'Di `main`',
+        'Di `build()`, sebelum struct dibuat',
+        'Di setiap setter, dengan panic bila nilainya salah',
+        'Di pemanggil, setelah struct-nya selesai dibuat',
+        'Di `Drop`, sebelum struct-nya dibuang',
       ],
       answer: 0,
       explain:
@@ -423,10 +423,10 @@ fn main() {
     {
       q: 'Apa fungsi `PhantomData<Status>` pada pola type state?',
       options: [
-        'Menandai parameter tipe yang tidak dipakai sebagai field agar diperiksa compiler',
-        'Menyimpan nilai status di memori',
-        'Membuat struct bisa dipakai lintas thread',
-        'Menghapus kebutuhan akan `Debug`',
+        'Memakai parameter tipe yang tidak disimpan di field mana pun',
+        'Menyimpan nilai status di memori supaya bisa dibaca saat runtime',
+        'Membuat struct-nya otomatis aman dibagi antar thread',
+        'Mencegah struct-nya disalin tanpa sengaja',
       ],
       answer: 0,
       explain:
@@ -435,10 +435,10 @@ fn main() {
     {
       q: 'Kenapa enum lebih aman daripada beberapa boolean untuk state machine?',
       options: [
-        'Karena state yang tidak masuk akal tidak bisa direpresentasikan',
-        'Karena enum lebih hemat memori dari boolean',
-        'Karena enum bisa diubah saat runtime',
-        'Karena `match` pada boolean tidak diperbolehkan',
+        'Karena kombinasi yang mustahil tidak bisa ditulis',
+        'Karena enum memakai memori lebih sedikit daripada satu boolean',
+        'Karena boolean tidak bisa dipakai di dalam `match`',
+        'Karena enum bisa ditambah variannya saat program berjalan',
       ],
       answer: 0,
       explain:

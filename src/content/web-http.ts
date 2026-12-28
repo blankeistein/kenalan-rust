@@ -39,7 +39,7 @@ export const chWebHttp: Chapter = {
       code: `[package]
 name = "layanan"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 axum = "0.8"
@@ -566,9 +566,9 @@ async fn main() {
       q: 'Apa syarat yang harus dipenuhi tipe state agar bisa dipakai `with_state`?',
       options: [
         '`Clone + Send + Sync + \'static`',
-        'Hanya `Copy`',
-        'Harus `Serialize`',
-        'Harus `Debug`',
+        '`Copy + Default`',
+        '`Serialize + Deserialize + \'static`',
+        '`Debug + Send`, tanpa perlu `Clone`',
       ],
       answer: 0,
       explain:
@@ -577,10 +577,10 @@ async fn main() {
     {
       q: 'Kenapa `Arc<Mutex<T>>` sering dipakai untuk state sederhana?',
       options: [
-        'Agar data dimiliki bersama antar-handler dan aksesnya diserialisasi',
-        'Agar data tersimpan di disk',
-        'Agar data otomatis di-serialize ke JSON',
-        'Agar handler berjalan paralel tanpa batas',
+        'Agar handler berbagi data dan mengubahnya bergantian',
+        'Agar setiap handler mendapat salinan data sendiri',
+        'Agar data tetap ada setelah server dimulai ulang',
+        'Agar beberapa handler bisa menulis pada saat yang sama',
       ],
       answer: 0,
       explain:
@@ -590,9 +590,9 @@ async fn main() {
       q: 'Di mana extractor pemakan body seperti `Json<T>` harus diletakkan?',
       options: [
         'Paling akhir pada daftar argumen',
-        'Paling awal',
-        'Di tengah',
-        'Tidak berpengaruh',
+        'Paling awal, sebelum `State` dan `Path`',
+        'Di mana saja, karena axum mengurutkannya sendiri',
+        'Tepat setelah extractor `State`',
       ],
       answer: 0,
       explain:
@@ -600,7 +600,12 @@ async fn main() {
     },
     {
       q: 'Rute berparameter ditulis bagaimana di axum 0.8?',
-      options: ['`/bab/{slug}`', '`/bab/:slug`', '`/bab/<slug>`', '`/bab/[slug]`'],
+      options: [
+        '`/bab/{slug}`',
+        '`/bab/:slug`',
+        '`/bab/<slug>`',
+        '`/bab/{slug:str}`',
+      ],
       answer: 0,
       explain:
         'axum 0.8 memakai kurung kurawal. Sintaks titik dua adalah gaya axum 0.7 yang kini ditolak.',
@@ -608,10 +613,10 @@ async fn main() {
     {
       q: 'Apa arti mengembalikan `Result<Json<T>, E>` dari handler?',
       options: [
-        'Bila `Ok`, respons sukses; bila `Err` dan `E: IntoResponse`, respons galat dengan status dari `E`',
-        'Kompilasi gagal karena handler harus mengembalikan satu tipe',
-        'Result diabaikan axum',
-        'Selalu menjadi 500',
+        '`Ok` menjadi respons sukses; `Err` diubah lewat `IntoResponse` milik `E`',
+        'Axum selalu mengirim 500 kalau handler mengembalikan `Err`',
+        '`E` diabaikan, dan klien menerima 200 dengan body kosong',
+        'Handler dijalankan ulang sampai hasilnya `Ok`',
       ],
       answer: 0,
       explain:
@@ -620,10 +625,10 @@ async fn main() {
     {
       q: 'Kenapa `std::sync::MutexGuard` tidak boleh ditahan saat `.await`?',
       options: [
-        'Karena guard tidak `Send`, sehingga future handler tidak `Send` dan gagal dikompilasi',
-        'Karena guard akan mati sendiri',
-        'Karena `await` mengubah data',
-        'Karena `Mutex` tidak bisa dipakai di async',
+        'Karena guard-nya tidak `Send`, jadi future handler ikut tidak `Send`',
+        'Karena `.await` otomatis membuka kunci dan membuat datanya rusak',
+        'Karena `Mutex` dari std tidak bisa dibuat di dalam runtime tokio',
+        'Karena guard harus dikembalikan ke state sebelum handler selesai',
       ],
       answer: 0,
       explain:
@@ -639,10 +644,10 @@ async fn main() {
     {
       q: 'Kenapa lebih baik membuat `reqwest::Client` sekali di state daripada setiap permintaan?',
       options: [
-        'Karena `Client` memegang connection pool dan konfigurasi timeout/header default',
-        'Karena `Client` tidak bisa dibuat lebih dari sekali',
-        'Karena `reqwest::get` tidak mendukung HTTPS',
-        'Karena `Client` menghapus hasil respons',
+        'Karena koneksi di dalam pool-nya bisa dipakai ulang oleh permintaan berikutnya',
+        'Karena `Client` hanya bisa dibuat satu kali selama program berjalan',
+        'Karena `Client` menyimpan cache isi respons di memori',
+        'Karena `Client` baru tidak mendukung HTTPS sebelum dipanaskan',
       ],
       answer: 0,
       explain:
@@ -651,10 +656,10 @@ async fn main() {
     {
       q: 'Apa yang dilakukan `with_graceful_shutdown(future)`?',
       options: [
-        'Berhenti menerima koneksi baru dan menyelesaikan permintaan yang sedang berjalan saat future selesai',
-        'Mematikan proses seketika',
-        'Menutup port sebelum server mulai',
-        'Mengulang server setelah panic',
+        'Menolak koneksi baru, lalu menyelesaikan permintaan yang berjalan',
+        'Mematikan proses segera dan membatalkan semua permintaan',
+        'Memulai ulang server setelah semua koneksi terputus',
+        'Menunda sinyal berhenti sampai tidak ada klien yang terhubung lagi',
       ],
       answer: 0,
       explain:
@@ -663,10 +668,10 @@ async fn main() {
     {
       q: 'Informasi apa yang tidak boleh dikirim ke klien pada respons 500?',
       options: [
-        'Detail internal seperti path berkas, query SQL, atau isi panic',
-        'Nama endpoint',
-        'Status code',
-        'Header `content-type`',
+        'Detail internal seperti query SQL atau path berkas',
+        'Id permintaan yang bisa dicocokkan dengan log server',
+        'Pesan umum bahwa terjadi kesalahan di server',
+        'Saran untuk mencoba lagi beberapa saat kemudian',
       ],
       answer: 0,
       explain:

@@ -396,10 +396,10 @@ fn main() {
     {
       q: 'Di baris mana kamu menemukan lokasi error sebenarnya pada keluaran rustc?',
       options: [
-        'Baris `--> src/main.rs:2:19` yang menunjuk berkas, baris, dan kolom',
-        'Baris terakhir keluaran',
-        'Nama crate di awal',
-        'Jumlah warning di akhir kompilasi',
+        'Baris `-->` yang menunjuk berkas, baris, dan kolom',
+        'Baris `error[E0308]` yang memuat kode dan judul error',
+        'Baris `help:` yang berisi saran perbaikan',
+        'Baris terakhir yang menyarankan `rustc --explain`',
       ],
       answer: 0,
       explain:
@@ -409,9 +409,9 @@ fn main() {
       q: 'Apa arti `expected u8, found &str` pada E0308?',
       options: [
         'Konteks meminta `u8`, tetapi nilai yang diberikan bertipe `&str`',
-        'Variabel belum dideklarasikan',
-        'Nilai sudah dipindahkan',
-        'Fungsi tidak mengembalikan nilai',
+        'Nilai `u8` diberikan, padahal konteksnya meminta `&str`',
+        'Variabel bertipe `u8` belum diberi nilai awal',
+        '`&str` bisa diubah ke `u8`, tetapi harus lewat `as`',
       ],
       answer: 0,
       explain:
@@ -420,10 +420,10 @@ fn main() {
     {
       q: 'Kapan `E0382` muncul?',
       options: [
-        'Saat nilai yang tidak `Copy` dipakai setelah kepemilikannya dipindahkan',
-        'Saat tipe tidak cocok',
-        'Saat modul tidak diimpor',
-        'Saat array keluar batas saat runtime',
+        'Saat nilai yang tidak `Copy` dipakai lagi setelah dipindahkan',
+        'Saat dua pinjaman mutable aktif pada waktu yang sama',
+        'Saat tipe nilai kembalian berbeda dari tanda tangan fungsi',
+        'Saat reference hidup lebih lama daripada data yang ditunjuknya',
       ],
       answer: 0,
       explain:
@@ -433,9 +433,9 @@ fn main() {
       q: 'Perbaikan mana yang paling murah untuk `let a = data; println!("{data:?}")` bila data tidak perlu dimiliki?',
       options: [
         'Pinjam dengan `let a = &data;`',
-        'Tulis `data.clone()` di setiap pemakaian',
-        'Ubah `Vec` menjadi array',
-        'Tambahkan `#[derive(Clone)]` pada `main`',
+        'Pindahkan `println!` ke fungsi lain',
+        'Tulis `let a = data.clone();`',
+        'Ubah `data` menjadi `let mut data`',
       ],
       answer: 0,
       explain:
@@ -443,7 +443,12 @@ fn main() {
     },
     {
       q: 'Kode error apa yang muncul saat nama variabel salah ketik?',
-      options: ['`E0308`', '`E0382`', '`E0425` cannot find value in this scope', '`E0502`'],
+      options: [
+        '`E0308` mismatched types',
+        '`E0382` borrow of moved value',
+        '`E0425` cannot find value',
+        '`E0502` cannot borrow as mutable',
+      ],
       answer: 2,
       explain:
         '`E0425` berarti nama tidak ada di scope; rustc biasanya menambahkan `help` berisi nama mirip yang ada.',
@@ -451,10 +456,10 @@ fn main() {
     {
       q: 'Apa kelebihan `dbg!` dibanding `println!` untuk men-debug?',
       options: [
-        'Mencetak nama ekspresi, berkas, dan baris ke stderr, lalu mengembalikan nilainya',
-        'Lebih cepat dieksekusi',
-        'Otomatis dihapus saat rilis',
-        'Bisa mencetak tipe yang tidak punya `Debug`',
+        'Mencetak lokasi dan nilainya, lalu mengembalikan nilai itu',
+        'Mencetak ke stdout dan otomatis dibuang di build rilis',
+        'Bisa mencetak tipe apa pun walau tidak punya `Debug`',
+        'Menghentikan program sejenak supaya nilainya bisa diperiksa',
       ],
       answer: 0,
       explain:
@@ -462,7 +467,12 @@ fn main() {
     },
     {
       q: 'Di mana `dbg!` menulis keluarannya?',
-      options: ['stdout', 'stderr', 'Berkas log', 'Clipboard'],
+      options: [
+        'stdout',
+        'stderr',
+        'Berkas `debug.log`',
+        'Panel output editor',
+      ],
       answer: 1,
       explain:
         'Seperti `eprintln!`, `dbg!` menulis ke stderr sehingga tidak mengotori stdout program.',
@@ -470,10 +480,10 @@ fn main() {
     {
       q: 'Apa beda `assert!` dan `debug_assert!`?',
       options: [
-        '`debug_assert!` hanya aktif di build debug, sehingga hilang di build rilis',
-        '`assert!` hanya untuk angka',
-        '`debug_assert!` mencetak backtrace otomatis',
-        'Tidak ada bedanya',
+        '`debug_assert!` hanya aktif di build debug dan hilang di build rilis',
+        '`assert!` memeriksa saat kompilasi, `debug_assert!` saat runtime',
+        '`debug_assert!` hanya mencetak peringatan, tidak pernah panic',
+        '`assert!` hanya boleh dipakai di dalam fungsi `#[test]`',
       ],
       answer: 0,
       explain:
@@ -483,9 +493,9 @@ fn main() {
       q: 'Bagaimana cara menampilkan backtrace saat panic?',
       options: [
         'Jalankan dengan `RUST_BACKTRACE=1`',
-        'Tambahkan `#[derive(Backtrace)]`',
-        'Pakai `cargo build --release`',
-        'Backtrace selalu tampil',
+        'Jalankan `cargo run --backtrace`',
+        'Tambahkan `#[derive(Debug)]` pada fungsi `main`',
+        'Kompilasi dengan `cargo build --release`',
       ],
       answer: 0,
       explain:
@@ -495,9 +505,9 @@ fn main() {
       q: 'Kenapa error pertama di keluaran rustc yang harus dibaca?',
       options: [
         'Karena error berikutnya sering hanya akibat dari error pertama',
-        'Karena rustc hanya melaporkan satu error',
-        'Karena error terakhir selalu tentang linker',
-        'Karena urutan abjad kode error penting',
+        'Karena rustc mengurutkan error dari yang paling parah',
+        'Karena rustc berhenti memeriksa setelah menemukan satu error',
+        'Karena error setelahnya selalu berupa peringatan',
       ],
       answer: 0,
       explain:

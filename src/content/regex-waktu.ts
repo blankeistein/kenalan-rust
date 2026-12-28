@@ -40,7 +40,7 @@ export const chRegexWaktu: Chapter = {
       code: `[package]
 name = "analisis-log"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 regex = "1"
@@ -169,7 +169,7 @@ salah   = Err(ParseError(OutOfRange))`,
       kind: 'code',
       lang: 'rust',
       title: 'src/main.rs',
-      code: `use chrono::{TimeZone, Utc};
+      code: `use chrono::{Offset, TimeZone, Utc};
 use chrono_tz::Asia::Jakarta;
 
 fn main() {
@@ -268,7 +268,7 @@ fn main() {
     println!("ascii saja = {}", Regex::new(r"^[A-Za-z0-9_]+$").unwrap().is_match("É999"));
 }`,
       output: `E404 di byte 6
-E500 di byte 15
+E500 di byte 16
 É999 cocok = true
 ascii saja = false`,
     },
@@ -366,10 +366,10 @@ fn main() {
     {
       q: 'Kenapa `Regex::new` sebaiknya dipanggil di luar loop?',
       options: [
-        'Karena ia mengompilasi pola dan mengulanginya per iterasi itu mahal',
-        'Karena `Regex` tidak bisa dipakai dua kali',
-        'Karena `Regex::new` mengubah string asli',
-        'Karena ia hanya bisa dipanggil sekali per program',
+        'Karena mengompilasi pola itu mahal, padahal hasilnya bisa dipakai ulang',
+        'Karena `Regex` hanya bisa mencocokkan satu teks selama hidupnya',
+        'Karena pola yang sama tidak boleh dikompilasi dua kali',
+        'Karena `Regex::new` menyimpan posisi pencocokan terakhir',
       ],
       answer: 0,
       explain:
@@ -377,7 +377,12 @@ fn main() {
     },
     {
       q: 'Bagaimana menulis grup bernama pada crate `regex`?',
-      options: ['`(?P<nama>...)`', '`(?:nama...)`', '`(?<nama>...)` saja', '`[nama:...]`'],
+      options: [
+        '`(?P<nama>...)`',
+        '`(?:nama...)`',
+        '`(?#nama...)`',
+        '`[nama:...]`',
+      ],
       answer: 0,
       explain:
         'Sintaks `(?P<nama>...)` adalah bentuk yang didukung crate `regex`. Hasilnya diambil lewat `k["nama"]` atau `k.name("nama")`.',
@@ -385,10 +390,10 @@ fn main() {
     {
       q: 'Apa beda `NaiveDate` dan `DateTime<Utc>`?',
       options: [
-        '`NaiveDate` hanya tanggal tanpa zona; `DateTime<Utc>` adalah titik waktu yang pasti',
-        '`NaiveDate` menyimpan zona, `DateTime<Utc>` tidak',
-        'Keduanya identik',
-        '`DateTime<Utc>` tidak bisa diformat',
+        '`NaiveDate` hanya tanggal; `DateTime<Utc>` titik waktu yang pasti',
+        '`NaiveDate` memakai zona waktu lokal, `DateTime<Utc>` memakai UTC',
+        '`NaiveDate` untuk masa lalu, `DateTime<Utc>` untuk waktu sekarang',
+        '`NaiveDate` tidak memeriksa tanggalnya, `DateTime<Utc>` memeriksa',
       ],
       answer: 0,
       explain:
@@ -398,9 +403,9 @@ fn main() {
       q: 'Cara mem-parse `"14/12/2026"` menjadi tanggal?',
       options: [
         '`NaiveDate::parse_from_str("14/12/2026", "%d/%m/%Y")`',
-        '`"14/12/2026".parse::<NaiveDate>()` tanpa format',
-        '`NaiveDate::from_ymd_opt(...)` langsung dari string',
-        '`DateTime::parse("%d/%m/%Y")`',
+        '`"14/12/2026".parse::<NaiveDate>()`, formatnya dideteksi otomatis',
+        '`NaiveDate::parse_from_str("14/12/2026", "DD/MM/YYYY")`',
+        '`NaiveDate::from_ymd_opt("14", "12", "2026").unwrap()`',
       ],
       answer: 0,
       explain:
@@ -409,10 +414,10 @@ fn main() {
     {
       q: 'Bagaimana waktu sebaiknya disimpan di database?',
       options: [
-        'Sebagai UTC (timestamp dengan zona atau ISO 8601 berakhiran `Z`)',
-        'Sebagai waktu lokal tanpa zona',
-        'Sebagai teks bebas',
-        'Sebagai jam dan menit saja',
+        'Sebagai UTC, misalnya ISO 8601 berakhiran `Z`',
+        'Sebagai waktu lokal server, tanpa keterangan zona',
+        'Sebagai waktu lokal pengguna, disertai nama kotanya',
+        'Sebagai teks berformat `14 Desember 2026, 08.30`',
       ],
       answer: 0,
       explain:
@@ -422,9 +427,9 @@ fn main() {
       q: 'Fitur regex apa yang sengaja tidak didukung crate `regex`?',
       options: [
         'Lookaround dan backreference',
-        'Grup bernama',
-        'Kelas karakter',
-        'Jangkar `^` dan `$`',
+        'Grup bernama dan grup tanpa tangkapan',
+        'Kelas karakter unicode seperti `\\p{L}`',
+        'Pengulangan malas seperti `.*?`',
       ],
       answer: 0,
       explain:

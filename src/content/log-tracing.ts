@@ -90,7 +90,7 @@ fn main() {
       code: `use tracing::{info, instrument, warn};
 use tracing_subscriber::EnvFilter;
 
-#[instrument(fields(jumlah = daftar.len()))]
+#[instrument(skip(daftar), fields(jumlah = daftar.len()))]
 fn proses(daftar: &[String]) {
     if daftar.is_empty() {
         warn!("daftar kosong");
@@ -209,7 +209,7 @@ fn main() {
 
     tracing::info!(items = 2, "memproses");
 }`,
-      output: `{"timestamp":"2026-12-14T08:30:02.114418Z","level":"INFO","fields":{"message":"memproses","items":2},"target":"layanan_catatan","span":{},"spans":[]}`,
+      output: `{"timestamp":"2026-12-14T08:30:02.114418Z","level":"INFO","message":"memproses","items":2,"target":"layanan_catatan"}`,
     },
     {
       kind: 'p',
@@ -231,7 +231,7 @@ use tracing_subscriber::EnvFilter;
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::new("info,tower_http=info"))
+        .with_env_filter(EnvFilter::new("info,tower_http=debug"))
         .with_target(false)
         .init();
 
@@ -243,8 +243,12 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }`,
       output: `curl -s localhost:3000/sehat
-2026-12-14T08:30:02.114Z  INFO request{method=GET uri=/sehat version=HTTP/1.1}: started processing request
-2026-12-14T08:30:02.115Z  INFO request{method=GET uri=/sehat version=HTTP/1.1}: finished processing request status=200 latency=1 ms`,
+2026-12-14T08:30:02.114Z DEBUG request{method=GET uri=/sehat version=HTTP/1.1}: started processing request
+2026-12-14T08:30:02.115Z DEBUG request{method=GET uri=/sehat version=HTTP/1.1}: finished processing request latency=0 ms status=200`,
+    },
+    {
+      kind: 'p',
+      text: '`TraceLayer` mencatat di tingkat **debug**. Dengan filter `info` saja, tidak satu baris pun muncul, dan ini sering dikira middleware-nya rusak.',
     },
     {
       kind: 'p',
@@ -354,10 +358,10 @@ async fn main() {
     {
       q: 'Apa kelebihan utama `tracing` dibanding `log`?',
       options: [
-        'Adanya span dan field terstruktur sehingga satu unit kerja bisa ditelusuri utuh',
-        'Ia menulis log lebih cepat',
-        'Ia tidak butuh subscriber',
-        'Ia otomatis mengirim log ke server',
+        'Ada span dan field, jadi satu pekerjaan bisa ditelusuri utuh',
+        'Lognya ditulis langsung ke disk tanpa perlu subscriber',
+        'Pesan log diperiksa saat kompilasi terhadap daftar yang diizinkan',
+        'Lognya dikompresi sehingga ukurannya jauh lebih kecil',
       ],
       answer: 0,
       explain:
@@ -366,10 +370,10 @@ async fn main() {
     {
       q: 'Apa yang terjadi bila tidak ada subscriber yang dipasang?',
       options: [
-        'Event tracing dibuang tanpa jejak',
-        'Program gagal kompilasi',
-        'Event dicetak ke stderr secara otomatis',
-        'Event disimpan ke berkas',
+        'Event dibuang begitu saja',
+        'Program gagal dikompilasi',
+        'Event dicetak ke stderr',
+        'Event disimpan sampai subscriber dipasang',
       ],
       answer: 0,
       explain:
@@ -378,10 +382,10 @@ async fn main() {
     {
       q: 'Kenapa span guard dari `.enter()` berbahaya di kode async?',
       options: [
-        'Karena guard menempel pada thread, sedangkan task bisa berpindah thread setelah `await`',
-        'Karena `.enter()` memblokir runtime',
-        'Karena guard tidak bisa di-drop',
-        'Karena span tidak mendukung async',
+        'Karena guard menempel pada thread, sedangkan task bisa berpindah thread',
+        'Karena `.enter()` memblokir thread sampai span-nya ditutup',
+        'Karena span tertutup otomatis di setiap `await` dan fieldnya hilang',
+        'Karena guard mengunci subscriber sehingga task lain tidak bisa menulis log',
       ],
       answer: 0,
       explain:
@@ -390,10 +394,10 @@ async fn main() {
     {
       q: 'Apa arti direktif `RUST_LOG=warn,sqlx=debug`?',
       options: [
-        'Level warn untuk semua target, kecuali target `sqlx` pada level debug',
-        'Hanya log dari crate `sqlx`',
-        'Matikan semua log kecuali warning',
-        'Log debug dari semua target, warn dari sqlx',
+        'Level warn untuk semua target, kecuali `sqlx` yang debug',
+        'Hanya tampilkan log dari `sqlx`, minimal level warn',
+        'Level debug untuk semua target, kecuali `sqlx` yang hanya warn',
+        'Warn untuk crate-mu, dan matikan semua log selain `sqlx`',
       ],
       answer: 0,
       explain:
@@ -402,10 +406,10 @@ async fn main() {
     {
       q: 'Kenapa produksi sering memakai keluaran JSON?',
       options: [
-        'Karena field tetap terpisah sehingga bisa dicari dan diagregasi oleh sistem log',
-        'Karena JSON lebih kecil dari teks',
-        'Karena terminal tidak bisa menampilkan teks',
-        'Karena JSON mengenkripsi log',
+        'Karena tiap field bisa dicari sistem log secara terpisah',
+        'Karena ukuran JSON lebih kecil daripada teks biasa',
+        'Karena JSON mencegah data sensitif ikut tertulis di log',
+        'Karena subscriber teks tidak bisa berjalan tanpa terminal',
       ],
       answer: 0,
       explain:
@@ -414,10 +418,10 @@ async fn main() {
     {
       q: 'Apa yang dicatat `TraceLayer::new_for_http()`?',
       options: [
-        'Span per permintaan berisi metode, URI, status respons, dan latensi',
-        'Isi body permintaan dan respons',
-        'Query database yang dijalankan',
-        'Nilai environment',
+        'Metode, URI, status, dan latensi tiap permintaan',
+        'Isi body permintaan dan respons secara lengkap',
+        'Kueri database yang dijalankan oleh setiap handler',
+        'Jumlah pengguna yang sedang terhubung ke server',
       ],
       answer: 0,
       explain:

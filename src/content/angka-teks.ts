@@ -179,7 +179,7 @@ fn main() {
 }`,
       output: `u8 -> u16   = 200
 u16 -> u8   = Ok(200)
-400 -> u8   = Err(TryFromIntError(()))
+400 -> u8   = Err(TryFromIntError(PosOverflow))
 3 / 2 = 1.5
 -1 as u32   = 4294967295
 300.7 as u8 = 255`,
@@ -287,8 +287,8 @@ huruf   = ['c', 'a', 'f', 'é']
     let kata = "café";
     println!("{}", &kata[2..4]);
 }`,
-      output: `thread 'main' panicked at src/main.rs:3:21:
-byte index 4 is not a char boundary; it is inside 'é' (bytes 3..5) of \`café\``,
+      output: `thread 'main' panicked at src/main.rs:3:25:
+end byte index 4 is not a char boundary; it is inside 'é' (bytes 3..5 of string)`,
     },
     {
       kind: 'p',
@@ -309,11 +309,17 @@ fn main() {
     let kata = "café au lait";
     println!("{:?}", potong_huruf(kata, 4));
     println!("{:?}", potong_huruf(kata, 100));
-    println!("{:?}", &kata[..4]);
+    println!("{:?}", kata.get(..4)); // byte 4 ada di tengah é
+    println!("{:?}", kata.get(..5));
 }`,
       output: `"café"
 "café au lait"
-"café"`,
+None
+Some("café")`,
+    },
+    {
+      kind: 'p',
+      text: 'Kalau kamu memang harus memotong per byte, pakai `get(..n)`: hasilnya `None` bila batasnya jatuh di tengah huruf, sedangkan `&kata[..4]` langsung panic.',
     },
     {
       kind: 'callout',
@@ -402,10 +408,10 @@ fn main() {
     {
       q: 'Kenapa `let n: u8 = -3 as u8;` berbahaya?',
       options: [
-        '`as` memotong bit tanpa peringatan, jadi `n` bernilai 253',
-        'Kompilasi gagal',
-        'Nilai menjadi 0',
-        'Nilai menjadi -3',
+        'Bitnya dipotong diam-diam, sehingga `n` menjadi 253',
+        'Compiler menolak karena `-3` tidak muat di `u8`',
+        'Program panic saat runtime karena terjadi overflow',
+        'Nilainya dibulatkan ke batas terdekat, yaitu 0',
       ],
       answer: 0,
       explain:
@@ -413,7 +419,12 @@ fn main() {
     },
     {
       q: 'Tipe dari `"12".parse::<i32>()` adalah?',
-      options: ['`Result<i32, ParseIntError>`', '`i32`', '`Option<i32>`', '`String`'],
+      options: [
+        '`Result<i32, ParseIntError>`',
+        '`Option<i32>`, `None` bila teksnya bukan angka',
+        '`i32`, dan panic bila teksnya bukan angka',
+        '`Result<i32, String>` berisi pesan error',
+      ],
       answer: 0,
       explain:
         '`parse` mengembalikan `Result`, sehingga kegagalan seperti `"12.5"` tidak diam-diam menjadi 0.',

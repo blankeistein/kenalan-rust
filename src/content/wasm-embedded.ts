@@ -39,12 +39,13 @@ cargo build --target wasm32-unknown-unknown --release`,
       lang: 'rust',
       title: 'src/lib.rs',
       code: `// Ekspor gaya C: tidak butuh wasm-bindgen.
-#[no_mangle]
+// Sebelum edition 2024 atribut ini ditulis #[no_mangle].
+#[unsafe(no_mangle)]
 pub extern "C" fn tambah(a: i32, b: i32) -> i32 {
     a + b
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn faktorial(n: u32) -> u64 {
     (1..=n as u64).product()
 }`,
@@ -123,7 +124,7 @@ fn panik(_info: &PanicInfo) -> ! {
     loop {}
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn nilai() -> u32 {
     42
 }
@@ -232,10 +233,10 @@ pub fn pola_kedip<P: OutputPin>(pin: &mut P, kali: u8) -> Result<(), P::Error> {
     {
       q: 'Kenapa target `wasm32-unknown-unknown` cocok untuk browser?',
       options: [
-        'Karena tidak bergantung pada sistem operasi apa pun, hanya instruksi wasm murni',
-        'Karena menyertakan sistem file virtual',
-        'Karena memakai thread sistem operasi',
-        'Karena otomatis memakai GPU',
+        'Karena tidak mengandalkan sistem operasi apa pun',
+        'Karena menyertakan sistem berkas virtual yang disediakan browser',
+        'Karena menghasilkan JavaScript yang bisa dibaca semua browser',
+        'Karena sudah menyertakan akses ke DOM lewat pustaka standar',
       ],
       answer: 0,
       explain:
@@ -244,10 +245,10 @@ pub fn pola_kedip<P: OutputPin>(pin: &mut P, kali: u8) -> Result<(), P::Error> {
     {
       q: 'Apa yang ditangani `wasm-bindgen`?',
       options: [
-        'Jembatan antara tipe Rust seperti `String` dan `&[f64]` dengan JavaScript',
-        'Mengompilasi Rust menjadi JavaScript',
-        'Menjalankan wasm di server',
-        'Menggantikan `cargo build`',
+        'Menjembatani tipe Rust seperti `String` dengan JavaScript',
+        'Mengompilasi kode Rust menjadi JavaScript biasa',
+        'Mengunduh dan menyimpan berkas `.wasm` di cache browser',
+        'Menjalankan modul wasm di server tanpa browser',
       ],
       answer: 0,
       explain:
@@ -256,10 +257,10 @@ pub fn pola_kedip<P: OutputPin>(pin: &mut P, kali: u8) -> Result<(), P::Error> {
     {
       q: 'Apa yang hilang saat memakai `#![no_std]`?',
       options: [
-        '`std`: file, jaringan, thread, dan waktu sistem',
-        'Semua tipe dasar seperti `u32` dan `Option`',
-        'Kemampuan memakai `match`',
-        'Pemeriksaan ownership',
+        'Berkas, jaringan, thread, dan waktu sistem',
+        'Tipe `Option` dan `Result`, karena keduanya ada di `std`',
+        'Pemeriksaan ownership, karena tidak ada sistem operasi',
+        'Semua trait bawaan seperti `Iterator` dan `Clone`',
       ],
       answer: 0,
       explain:
@@ -268,10 +269,10 @@ pub fn pola_kedip<P: OutputPin>(pin: &mut P, kali: u8) -> Result<(), P::Error> {
     {
       q: 'Kenapa `panic_handler` wajib ditulis pada crate `no_std`?',
       options: [
-        'Karena `std` yang biasanya menyediakannya sudah tidak ada',
-        'Karena panic tidak diperbolehkan di embedded',
-        'Karena `core` tidak punya tipe `Result`',
-        'Karena linker membutuhkannya untuk wasm',
+        'Karena biasanya `std` yang menyediakannya, dan di sini `std` tidak ada',
+        'Karena linker membutuhkannya untuk menentukan alamat awal program',
+        'Karena `core` tidak mengenal tipe `Result`',
+        'Karena panic dilarang sepenuhnya di perangkat embedded',
       ],
       answer: 0,
       explain:
@@ -280,10 +281,10 @@ pub fn pola_kedip<P: OutputPin>(pin: &mut P, kali: u8) -> Result<(), P::Error> {
     {
       q: 'Apa manfaat trait `embedded-hal`?',
       options: [
-        'Kode driver menulis terhadap trait, jadi bisa dipakai di banyak papan',
-        'Mempercepat kompilasi firmware',
-        'Menyediakan sistem file untuk mikrokontroler',
-        'Menghapus kebutuhan akan `unsafe`',
+        'Driver ditulis terhadap trait, jadi satu driver bisa dipakai di banyak papan',
+        'Firmware yang sama bisa berjalan tanpa dikompilasi ulang',
+        'Akses register tidak lagi membutuhkan kode `unsafe` di mana pun',
+        'Papan apa pun langsung mendapat sistem operasi kecil',
       ],
       answer: 0,
       explain:
@@ -293,9 +294,9 @@ pub fn pola_kedip<P: OutputPin>(pin: &mut P, kali: u8) -> Result<(), P::Error> {
       q: 'Kombinasi apa yang paling mengecilkan biner rilis Rust?',
       options: [
         '`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`',
-        '`opt-level = 3` dan `debug = true`',
-        '`incremental = true` dan `panic = "unwind"`',
-        '`opt-level = 0` dan `strip = false`',
+        '`opt-level = 3`, `debug = true`, `codegen-units = 16`, `panic = "unwind"`',
+        '`opt-level = 0`, `strip = false`, `incremental = true`',
+        '`opt-level = 2`, `overflow-checks = true`, `lto = false`, `debug = 1`',
       ],
       answer: 0,
       explain:

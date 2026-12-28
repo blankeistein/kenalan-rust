@@ -380,7 +380,7 @@ fn main() {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 8 — Trait `Ringkasan`',
+      title: 'Latihan 1 — Trait `Ringkasan`',
       prompt:
         'Buat trait `Ringkasan` dengan method `ringkas(&self) -> String` dan default method `kartu(&self) -> String` yang mengembalikan `"[ringkas] " + ringkas()`. Implementasikan untuk `struct Artikel { judul: String, penulis: String }` yang merangkum menjadi `"judul oleh penulis"`. Cetak kartu untuk satu artikel.',
       lang: 'rust',
@@ -457,10 +457,10 @@ fn main() {
     {
       q: 'Apa arti bound `<T: PartialOrd>`?',
       options: [
-        'T harus bertipe angka',
-        'T boleh tipe apa saja selama bisa dibandingkan dengan `<`/`>`',
-        'T harus implementasi Copy',
-        'T harus berupa reference',
+        'T harus salah satu tipe angka bawaan seperti `i32` atau `f64`',
+        'T boleh tipe apa pun, asalkan nilainya bisa dibandingkan dengan `<` dan `>`',
+        'T boleh diurutkan sebagian, tetapi tidak bisa dibandingkan langsung',
+        'T harus berupa reference supaya nilainya tidak berpindah',
       ],
       answer: 1,
       explain:
@@ -469,10 +469,10 @@ fn main() {
     {
       q: 'Apa keuntungan `impl Trait` pada parameter dibanding `&dyn Trait`?',
       options: [
-        'Monomorphization: method bisa di-inline, tanpa vtable',
-        'Bisa menyimpan tipe berbeda dalam satu `Vec`',
-        'Tidak butuh trait',
-        'Lebih lambat tetapi lebih fleksibel',
+        'Tidak lewat vtable, jadi panggilannya bisa di-inline',
+        'Bisa menyimpan tipe yang berbeda-beda dalam satu `Vec`',
+        'Menghasilkan biner lebih kecil karena kodenya hanya satu salinan',
+        'Tipenya bisa dipilih saat runtime tanpa mengompilasi ulang',
       ],
       answer: 0,
       explain:
@@ -481,10 +481,10 @@ fn main() {
     {
       q: 'Apa fungsi anotasi `<\'a>` pada `fn terpanjang<\'a>(x: &\'a str, y: &\'a str) -> &\'a str`?',
       options: [
-        'Memperpanjang umur string',
-        'Menghubungkan umur output dengan input, sehingga compiler tahu output valid selama inputnya',
-        'Membuat string menjadi static',
-        'Menyalin string',
+        'Memperpanjang umur `x` dan `y` supaya cukup sampai fungsi selesai',
+        'Memberi tahu compiler bahwa hasilnya meminjam dari `x` atau `y`',
+        'Menyimpan hasilnya di memori statis selama program berjalan',
+        'Memaksa `x` dan `y` berasal dari variabel yang sama',
       ],
       answer: 1,
       explain:
@@ -493,10 +493,10 @@ fn main() {
     {
       q: 'Kapan lifetime biasanya tidak perlu ditulis?',
       options: [
-        'Selalu perlu',
-        'Ketika elision bisa menyimpulkannya, misalnya satu parameter reference atau method dengan `&self`',
-        'Hanya pada fungsi `main`',
-        'Hanya pada struct',
+        'Saat fungsinya `pub`, karena pemanggil yang akan menentukannya',
+        'Saat aturan elision bisa menyimpulkannya, misalnya hanya ada satu input reference',
+        'Saat semua reference dipakai di fungsi `main` saja',
+        'Saat struct menyimpan reference sebagai field-nya',
       ],
       answer: 1,
       explain:
@@ -505,26 +505,26 @@ fn main() {
     {
       q: 'Apa itu monomorfisasi pada fungsi generic?',
       options: [
-        'Compiler membuat salinan fungsi khusus untuk setiap tipe konkret yang dipakai',
-        'Compiler mengubah generic menjadi `dyn Trait`',
-        'Fungsi generic hanya berjalan sekali',
-        'Compiler menghapus semua generic saat rilis',
+        'Compiler membuat satu salinan fungsi untuk tiap tipe yang dipakai',
+        'Compiler mengubah semua tipe generic menjadi `Box<dyn Trait>`',
+        'Fungsi generic disimpan sekali dan tipenya diperiksa saat runtime',
+        'Compiler menolak pemanggilan dengan lebih dari satu tipe konkret',
       ],
       answer: 0,
       explain:
         'Monomorfisasi menghasilkan kode khusus per tipe, sehingga cepat tetapi menambah ukuran biner.',
     },
     {
-      q: 'Apa fungsi anotasi lifetime seperti `fn terpanjang<\'a>(a: &\'a str, b: &\'a str) -> &\'a str`?',
+      q: 'Kenapa `fn terbesar<T>(a: T, b: T) -> T { if a > b { a } else { b } }` ditolak compiler?',
       options: [
-        'Memberi tahu compiler bahwa nilai kembalian hidup paling lama selama kedua inputnya',
-        'Memperpanjang umur variabel secara otomatis',
-        'Mengubah `&str` menjadi `String`',
-        'Mengizinkan akses lintas thread',
+        'Karena belum ada jaminan bahwa `T` bisa dibandingkan',
+        'Karena `a` dan `b` harus berupa reference supaya bisa dibandingkan',
+        'Karena fungsi generic tidak boleh mengembalikan `T`',
+        'Karena `if` tidak bisa dipakai sebagai nilai kembalian',
       ],
       answer: 0,
       explain:
-        'Lifetime hanya menghubungkan masa hidup referensi untuk pemeriksaan compiler; tidak mengubah data apa pun.',
+        'Operator `>` berasal dari trait `PartialOrd`. Tulis bound-nya, `fn terbesar<T: PartialOrd>(...)`, supaya compiler tahu setiap `T` yang dipakai memang bisa dibandingkan.',
     },
   ],
 }

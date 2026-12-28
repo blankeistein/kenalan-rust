@@ -251,7 +251,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out`,
     },
     {
       kind: 'exercise',
-      title: 'Latihan 10 — Test untuk `rata_rata`',
+      title: 'Latihan 1 — Test untuk `rata_rata`',
       prompt:
         'Tulis fungsi `rata_rata(&[f64]) -> Option<f64>` yang mengembalikan `None` untuk slice kosong. Tambahkan minimal tiga unit test: slice kosong, satu elemen, dan beberapa elemen. Gunakan `assert_eq!` untuk kasus yang pasti.',
       lang: 'rust',
@@ -318,10 +318,10 @@ mod tests {
     {
       q: 'Kenapa modul test memakai `#[cfg(test)]`?',
       options: [
-        'Agar test berjalan lebih cepat',
-        'Agar kode test hanya dikompilasi saat `cargo test`, tidak di build produksi',
-        'Agar test otomatis lolos',
-        'Agar test bisa mengakses internet',
+        'Agar test dijalankan otomatis setiap kali `cargo build`',
+        'Agar kode test hanya dikompilasi saat menjalankan `cargo test`',
+        'Agar test bisa mengakses fungsi privat dari crate lain',
+        'Agar test berjalan di proses terpisah dan tidak saling mengganggu',
       ],
       answer: 1,
       explain:
@@ -330,10 +330,10 @@ mod tests {
     {
       q: 'Apa fungsi `#[should_panic(expected = "pesan")]`?',
       options: [
-        'Melewati test',
-        'Mengharuskan test panic dan pesan panic mengandung teks tersebut',
-        'Mencatat panic ke file',
-        'Membuat test berjalan berurutan',
+        'Melewati test itu dan mencetak alasannya di laporan',
+        'Test lolos hanya bila panic dengan pesan yang memuat teks itu',
+        'Menganggap test lolos, baik fungsinya panic maupun tidak',
+        'Mengganti pesan panic asli dengan teks yang kita tulis',
       ],
       answer: 1,
       explain:
@@ -341,7 +341,12 @@ mod tests {
     },
     {
       q: 'Di mana integration test diletakkan?',
-      options: ['`src/tests/`', '`tests/` di root paket', '`benches/`', 'Di dalam `main.rs`'],
+      options: [
+        '`src/tests/` di sebelah `main.rs`',
+        '`tests/` di root paket',
+        '`src/lib.rs` di dalam `mod tests`',
+        '`target/tests/`',
+      ],
       answer: 1,
       explain:
         'Folder `tests/` di root crate; setiap berkas di sana dikompilasi sebagai crate terpisah yang mengimpor library seperti pengguna eksternal.',
@@ -349,10 +354,10 @@ mod tests {
     {
       q: 'Bisakah integration test menguji fungsi privat?',
       options: [
-        'Bisa, dengan `pub(crate)`',
-        'Tidak, integration test hanya melihat API publik',
-        'Bisa, jika memakai `#[cfg(test)]`',
-        'Bisa, dengan mengimpor `super::`',
+        'Bisa, asalkan fungsinya ditandai `pub(crate)`',
+        'Tidak, ia hanya melihat API publik',
+        'Bisa, asalkan modul test-nya memakai `#[cfg(test)]`',
+        'Bisa, karena test selalu melihat seluruh isi crate',
       ],
       answer: 1,
       explain:
@@ -361,10 +366,10 @@ mod tests {
     {
       q: 'Kapan sebaiknya memakai integrasi test di `tests/` alih-alih unit test di dalam modul?',
       options: [
-        'Saat ingin menguji API publik seperti yang dilihat pemakai crate',
-        'Saat menguji fungsi private',
-        'Saat butuh akses ke field struct privat',
-        'Saat ingin test berjalan lebih cepat',
+        'Saat ingin menguji seperti pemakai crate',
+        'Saat ingin menguji fungsi privat tanpa mengubah visibilitasnya',
+        'Saat ingin test berjalan tanpa mengompilasi crate utama',
+        'Saat ingin memeriksa field privat sebuah struct setelah diubah',
       ],
       answer: 0,
       explain:

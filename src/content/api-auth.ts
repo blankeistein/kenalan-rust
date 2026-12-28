@@ -106,7 +106,7 @@ fn main() {
     println!("salah = {}", cocok("rahasia124", &simpan));
     println!("rusak = {}", cocok("rahasia123", "bukan-hash"));
 }`,
-      output: `$argon2id$v=19$m=19456,t=2,p=1
+      output: `$argon2id$v=19$m=19456,t=2,p=1$
 benar = true
 salah = false
 rusak = false`,
@@ -152,7 +152,7 @@ fn terbitkan(rahasia: &[u8], kadaluarsa: usize) -> String {
 
 fn main() {
     let rahasia = b"rahasia-uji";
-    let token = terbitkan(rahasia, 1798761600);
+    let token = terbitkan(rahasia, 4102444800);
     println!("{}", &token[..24]);
 
     let mut validasi = Validation::new(Algorithm::HS256);
@@ -180,7 +180,7 @@ kunci salah = true`,
       kind: 'callout',
       tone: 'warn',
       title: 'exp adalah waktu Unix, bukan durasi',
-      text: 'Klaim `exp` berisi detik sejak 1970, dalam UTC. Hitung dengan `SystemTime::now().duration_since(UNIX_EPOCH)`. Kalau kamu menulis `chrono::Utc::now()` di server dengan jam salah beberapa menit, semua token akan ditolak — sinkronkan jam server (NTP) sejak awal.',
+      text: 'Klaim `exp` berisi detik sejak 1970, dalam UTC. Contoh di atas memakai `4102444800` (1 Januari 2100) hanya supaya selalu bisa dijalankan; token sungguhan cukup berlaku 15 menit. Hitung dengan `SystemTime::now().duration_since(UNIX_EPOCH)`. Kalau kamu menulis `chrono::Utc::now()` di server dengan jam salah beberapa menit, semua token akan ditolak — sinkronkan jam server (NTP) sejak awal.',
     },
     {
       kind: 'table',
@@ -331,7 +331,7 @@ fn app() -> Router {
     },
     {
       kind: 'p',
-      text: 'Contoh ini menyimpan pengguna di memori hanya agar dapat dijalankan tanpa database. Di aplikasi nyata, daftar pengguna ada di tabel `pengguna` dengan kolom `sandi_hash`, dan `simpan()` memakai `sqlx` dari bab sebelumnya. Yang tidak boleh berubah: sandi mentah tidak pernah ditulis ke mana pun, dan pesan gagal tidak membocorkan apakah nama pengguna ada.',
+      text: 'Contoh ini menyimpan pengguna di memori hanya agar dapat dijalankan tanpa database. Di aplikasi nyata, daftar pengguna ada di tabel `pengguna` dengan kolom `sandi_hash`, dan `simpan()` memakai `sqlx` dari bab [[bab:database-sqlx]]. Yang tidak boleh berubah: sandi mentah tidak pernah ditulis ke mana pun, dan pesan gagal tidak membocorkan apakah nama pengguna ada.',
     },
     { kind: 'h', text: 'Refresh token dan rotasi' },
     {
@@ -624,10 +624,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Kenapa sandi disimpan sebagai hash, bukan enkripsi?',
       options: [
-        'Karena hash tidak bisa dibalik, sehingga tidak ada yang bisa membaca sandi asli',
-        'Karena hash lebih pendek',
-        'Karena enkripsi tidak didukung Rust',
-        'Karena hash lebih cepat dihitung',
+        'Karena hash tidak bisa dibalik, jadi sandi asli tetap aman walau database bocor',
+        'Karena hash lebih pendek sehingga hemat ruang di database',
+        'Karena hash bisa dikembalikan ke sandi asli saat pengguna lupa',
+        'Karena enkripsi membutuhkan salt, sedangkan hash tidak',
       ],
       answer: 0,
       explain:
@@ -636,10 +636,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Apa fungsi salt pada hash sandi?',
       options: [
-        'Membuat dua sandi sama menghasilkan hash berbeda, sehingga tabel prahitung tidak berguna',
-        'Mempercepat verifikasi',
-        'Mengenkripsi hash',
-        'Menyimpan nama pengguna',
+        'Membuat sandi yang sama menghasilkan hash berbeda untuk tiap pengguna',
+        'Menyembunyikan panjang sandi dari orang yang membaca database',
+        'Membuat verifikasi lebih cepat saat penggunanya banyak',
+        'Menjadi kunci rahasia untuk membuka hash saat pengguna masuk',
       ],
       answer: 0,
       explain:
@@ -648,10 +648,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Apa yang dijamin tanda tangan JWT?',
       options: [
-        'Klaim tidak diubah sejak diterbitkan',
-        'Payload tidak bisa dibaca',
-        'Token tidak bisa dicuri',
-        'Server tidak perlu memeriksa `exp`',
+        'Isinya tidak diubah sejak diterbitkan',
+        'Isi token tidak bisa dibaca oleh orang lain',
+        'Token hanya bisa dipakai dari perangkat yang sama',
+        'Token belum dicabut oleh server sejak diterbitkan',
       ],
       answer: 0,
       explain:
@@ -660,10 +660,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Apa isi klaim `exp`?',
       options: [
-        'Waktu kedaluwarsa dalam detik sejak epoch Unix (UTC)',
-        'Durasi token dalam detik',
-        'Tanggal lahir pengguna',
-        'Versi API',
+        'Waktu kedaluwarsa dalam detik Unix',
+        'Lama berlakunya token dalam detik sejak dibuat',
+        'Waktu token diterbitkan, dalam milidetik',
+        'Tanggal kedaluwarsa dalam zona waktu server',
       ],
       answer: 0,
       explain:
@@ -679,10 +679,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Kenapa access token sebaiknya berumur pendek?',
       options: [
-        'Karena token yang dicuri hanya berguna sebentar dan tidak bisa dicabut secara instan',
-        'Karena token panjang lebih mudah dipalsukan',
-        'Karena JWT tidak mendukung waktu panjang',
-        'Karena klien tidak bisa menyimpan token lama',
+        'Karena token yang dicuri hanya berguna sebentar dan sulit dicabut lebih awal',
+        'Karena token yang panjang umurnya lebih mudah ditebak',
+        'Karena JWT membatasi masa berlaku maksimal satu jam',
+        'Karena server harus menyimpan setiap token yang masih aktif',
       ],
       answer: 0,
       explain:
@@ -691,10 +691,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Kenapa refresh token disimpan sebagai hash di database?',
       options: [
-        'Agar kebocoran database tidak memberi penyerang token yang bisa dipakai',
-        'Agar token lebih pendek',
-        'Agar token bisa di-decode server',
-        'Agar rotasi tidak perlu',
+        'Agar kebocoran database tidak membocorkan token yang bisa dipakai',
+        'Agar token bisa diperiksa tanpa membuka koneksi ke database',
+        'Agar server bisa mengembalikan token asli saat klien kehilangannya',
+        'Agar token yang sama bisa dipakai di beberapa layanan',
       ],
       answer: 0,
       explain:
@@ -703,10 +703,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Apa tanda bahwa refresh token dicuri dan dipakai ulang?',
       options: [
-        'Sebuah refresh token yang sudah ditandai dipakai muncul lagi',
-        'Token kedaluwarsa',
-        'Pengguna lupa sandi',
-        'Server kehabisan koneksi',
+        'Refresh token yang sudah dipakai muncul lagi',
+        'Access token yang kedaluwarsa dikirim ke endpoint biasa',
+        'Dua permintaan masuk datang dari alamat IP yang berbeda',
+        'Pengguna meminta refresh sebelum access token-nya habis',
       ],
       answer: 0,
       explain:
@@ -715,10 +715,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Kenapa `Access-Control-Allow-Origin: *` tidak boleh dipakai bersama kredensial?',
       options: [
-        'Karena browser menolaknya, dan bila dipaksa situs mana pun bisa membaca respons',
-        'Karena header itu tidak valid',
-        'Karena CORS hanya untuk metode POST',
-        'Karena wildcard memperlambat respons',
+        'Karena browser menolaknya, demi mencegah situs lain membaca respons',
+        'Karena wildcard hanya berlaku untuk permintaan `GET`',
+        'Karena server akan menolak semua cookie dari browser',
+        'Karena browser mengabaikan CORS kalau ada kredensial',
       ],
       answer: 0,
       explain:
@@ -727,10 +727,10 @@ async fn alur_login_lengkap() {
     {
       q: 'Endpoint mana yang paling perlu dibatasi rate limit-nya?',
       options: [
-        '`/masuk` dan `/segarkan`, karena diserang dengan percobaan berulang',
-        'Halaman statis',
-        '`/sehat` untuk pemantauan',
-        'Semua endpoint dengan batas sama persis',
+        '`/masuk`, karena menjadi sasaran percobaan tebak sandi berulang kali',
+        '`/sehat`, karena dipanggil terus oleh sistem pemantauan',
+        '`/profil`, karena memuat data pribadi pengguna yang sudah masuk',
+        'Halaman dokumentasi, karena bisa dibuka tanpa autentikasi',
       ],
       answer: 0,
       explain:

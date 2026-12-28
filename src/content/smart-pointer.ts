@@ -230,7 +230,7 @@ fn main() {
       kind: 'callout',
       tone: 'warn',
       title: 'Kalau salah: dua borrow_mut sekaligus',
-      text: 'Menahan hasil `borrow_mut()` saat meminta `borrow_mut()` lagi akan panic saat runtime dengan pesan `already borrowed: BorrowMutError`. Compiler tidak akan membantumu di sini. Biasanya ini tanda bahwa pinjaman pertama menahan terlalu lama: akhiri dengan blok `{ }` atau simpan hasilnya sesaat saja.',
+      text: 'Menahan hasil `borrow_mut()` saat meminta `borrow_mut()` lagi akan panic saat runtime dengan pesan `RefCell already borrowed`. Compiler tidak akan membantumu di sini. Biasanya ini tanda bahwa pinjaman pertama menahan terlalu lama: akhiri dengan blok `{ }` atau simpan hasilnya sesaat saja.',
     },
     {
       kind: 'code',
@@ -241,11 +241,11 @@ fn main() {
 fn main() {
     let sel = RefCell::new(1);
     let a = sel.borrow_mut();
-    let b = sel.borrow_mut(); // panic: already borrowed: BorrowMutError
+    let b = sel.borrow_mut(); // panic: RefCell already borrowed
     println!("{a:?} {b:?}");
 }`,
       output: `thread 'main' panicked at src/main.rs:6:13:
-already borrowed: BorrowMutError`,
+RefCell already borrowed`,
     },
     {
       kind: 'p',
@@ -267,7 +267,7 @@ fn main() {
     drop(a);
     println!("setelah drop: {}", sel.borrow());
 }`,
-      output: `gagal: already borrowed: BorrowMutError
+      output: `gagal: RefCell already borrowed
 setelah drop: 1`,
     },
     { kind: 'h', text: 'Cell: untuk nilai kecil yang Copy' },
@@ -434,10 +434,10 @@ fn main() {
     {
       q: 'Kenapa enum rekursif butuh `Box`?',
       options: [
-        'Karena `Box` lebih cepat',
-        'Karena tanpa indirection ukurannya tidak bisa diketahui compiler',
-        'Karena enum tidak boleh berisi enum',
-        'Karena `Box` memberi kemampuan clone',
+        'Karena `Box` membuat varian enum bisa diubah setelah dibuat',
+        'Karena tanpa `Box` ukuran enum-nya tidak terhingga dan tidak bisa dihitung',
+        'Karena enum tidak boleh menyebut namanya sendiri di mana pun',
+        'Karena tanpa `Box` setiap varian harus punya ukuran yang sama',
       ],
       answer: 1,
       explain:
@@ -446,10 +446,10 @@ fn main() {
     {
       q: 'Apa yang dilakukan `Rc::clone(&a)`?',
       options: [
-        'Menyalin seluruh isi `a`',
-        'Menaikkan penghitung pemilik dan mengembalikan penunjuk ke data yang sama',
-        'Membuat salinan dangkal yang bisa diubah terpisah',
-        'Memindahkan `a`',
+        'Menyalin isi `a` ke alokasi heap yang baru',
+        'Menambah hitungan pemilik untuk data yang sama',
+        'Memindahkan `a` dan mengembalikan pemilik yang baru',
+        'Membuat pinjaman sementara yang berakhir di akhir scope',
       ],
       answer: 1,
       explain:
@@ -458,10 +458,10 @@ fn main() {
     {
       q: 'Apa yang terjadi bila `borrow_mut()` dipanggil saat pinjaman mutable lain masih aktif?',
       options: [
-        'Compiler menolak saat kompilasi',
-        'Program panic dengan `BorrowMutError`',
-        'Pinjaman lama otomatis dibatalkan',
-        'Nilai dikembalikan sebagai `None`',
+        'Compiler menolak kodenya dengan error E0499',
+        'Program panic saat runtime karena nilainya masih dipinjam',
+        'Pinjaman yang lama dibatalkan dan yang baru dipakai',
+        'Thread menunggu sampai pinjaman yang lama selesai',
       ],
       answer: 1,
       explain:
@@ -470,10 +470,10 @@ fn main() {
     {
       q: 'Apa kelebihan `Cell<T>` dibanding `RefCell<T>`?',
       options: [
-        'Bisa dipakai lintas thread',
-        'Tidak perlu pinjaman referensi: `get`/`set` langsung memindahkan nilai `Copy`',
-        'Bisa menyimpan tipe apa pun tanpa batasan',
-        'Mendukung banyak `borrow_mut` sekaligus',
+        'Bisa dibagi ke beberapa thread tanpa `Mutex`',
+        'Tidak pernah panic karena nilainya disalin masuk dan keluar',
+        'Memeriksa aturan pinjam saat kompilasi, bukan saat runtime',
+        'Bisa memberi `&mut T` ke isinya walau sedang dipinjam',
       ],
       answer: 1,
       explain:
@@ -482,10 +482,10 @@ fn main() {
     {
       q: 'Kapan `Weak<T>` dipakai?',
       options: [
-        'Untuk mempercepat `Rc`',
-        'Untuk membuat referensi yang tidak ikut memiliki, biasanya memutus siklus',
-        'Untuk mengubah data `Rc`',
-        'Untuk mengirim data ke thread',
+        'Untuk menghemat memori saat pemiliknya lebih dari sepuluh',
+        'Untuk menunjuk data tanpa ikut memilikinya',
+        'Untuk mengubah isi `Rc` tanpa memakai `RefCell`',
+        'Untuk membagikan data `Rc` ke thread lain dengan aman',
       ],
       answer: 1,
       explain:
@@ -494,10 +494,10 @@ fn main() {
     {
       q: 'Kenapa `Rc<T>` tidak bisa dikirim ke thread lain?',
       options: [
-        'Karena `Rc` selalu kosong',
-        'Karena penghitungnya tidak atomik, sehingga `Rc` tidak `Send`',
-        'Karena `Rc` hanya untuk `String`',
-        'Karena `Rc` memakai `RefCell` di dalamnya',
+        'Karena data di dalam `Rc` selalu disimpan di stack thread asalnya',
+        'Karena penghitung pemiliknya tidak atomik dan bisa salah hitung antar thread',
+        'Karena `Rc` memakai `RefCell` di dalamnya untuk menyimpan data',
+        'Karena `Rc` tidak bisa di-`clone` setelah thread baru dibuat',
       ],
       answer: 1,
       explain:

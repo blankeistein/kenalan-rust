@@ -282,7 +282,7 @@ fn baca_nama() -> Result<String> {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 7 — Validasi rentang',
+      title: 'Latihan 1 — Validasi rentang',
       prompt:
         'Tulis `fn parse_umur(teks: &str) -> Result<u8, String>` yang mengembalikan error berisi pesan bila input kosong, bukan angka, atau di luar 1..=120. Gunakan `?` dan `map_err` secukupnya, lalu cetak hasil untuk input "30", "0", dan "abc".',
       lang: 'rust',
@@ -348,10 +348,10 @@ fn main() {
     {
       q: 'Apa yang dilakukan `?` pada `Err(e)`?',
       options: [
-        'Panic',
-        'Mengembalikan `Err(e.into())` dari fungsi saat ini',
-        'Mencetak error ke stderr',
-        'Mengubah error menjadi `None`',
+        'Menghentikan program dengan panic dan mencetak `e`',
+        'Keluar dari fungsi itu lebih awal dengan mengembalikan `Err(e.into())`',
+        'Mengabaikan `e` dan memakai nilai bawaan dari tipenya',
+        'Mencoba ulang operasinya satu kali sebelum menyerah',
       ],
       answer: 1,
       explain:
@@ -360,10 +360,10 @@ fn main() {
     {
       q: 'Kapan `panic!` lebih tepat daripada `Result`?',
       options: [
-        'Saat membaca file',
-        'Saat memvalidasi input pengguna',
-        'Saat invariant internal yang seharusnya mustahil dilanggar',
-        'Saat memanggil API jaringan',
+        'Saat berkas konfigurasi milik pengguna tidak ditemukan',
+        'Saat pengguna mengetik angka dengan format yang salah',
+        'Saat kondisi yang seharusnya mustahil ternyata terjadi',
+        'Saat server yang dihubungi tidak menjawab tepat waktu',
       ],
       answer: 2,
       explain:
@@ -372,10 +372,10 @@ fn main() {
     {
       q: 'Apa beda `unwrap()` dan `expect()`?',
       options: [
-        '`unwrap` lebih aman',
-        '`expect` menerima pesan kustom saat panic',
-        '`expect` tidak panic',
-        'Keduanya identik',
+        '`unwrap` mengembalikan nilai bawaan, `expect` panic',
+        '`expect` menerima pesan sendiri untuk ditampilkan saat panic',
+        '`expect` mengembalikan `Result`, `unwrap` mengembalikan nilainya',
+        '`unwrap` untuk `Option`, `expect` untuk `Result`',
       ],
       answer: 1,
       explain:
@@ -384,10 +384,10 @@ fn main() {
     {
       q: 'Kenapa `?` di fungsi `fn f() -> i32` tidak bisa dikompilasi?',
       options: [
-        'Karena `?` hanya untuk `main`',
-        'Karena tipe kembalian fungsi bukan `Result`/`Option`, sehingga error tidak bisa disebarkan',
-        'Karena `?` butuh `mut`',
-        'Karena `i32` tidak Copy',
+        'Karena `?` hanya boleh dipakai di dalam fungsi `main`',
+        'Karena tipe kembaliannya `i32`, yang tidak bisa membawa error ke pemanggil',
+        'Karena `i32` harus dibungkus `Box` dulu sebelum memakai `?`',
+        'Karena `?` hanya bekerja pada fungsi yang ditandai `async`',
       ],
       answer: 1,
       explain:
@@ -396,10 +396,10 @@ fn main() {
     {
       q: 'Apa yang dilakukan operator `?` pada fungsi yang mengembalikan `Result<T, E>`?',
       options: [
-        'Mengembalikan `Err(e)` lebih awal dari fungsi, dan meneruskan nilai `Ok`',
-        'Mengubah `Err` menjadi panic',
-        'Mengabaikan error',
-        'Menampilkan pesan error ke layar',
+        'Meneruskan nilai `Ok`, atau keluar lebih awal membawa `Err`',
+        'Mengubah `Err(e)` menjadi `None`, lalu melanjutkan fungsi',
+        'Mencetak `e` ke stderr, lalu mengembalikan nilai bawaan `T`',
+        'Menunda error sampai akhir fungsi supaya bisa ditangani sekaligus',
       ],
       answer: 0,
       explain:
@@ -408,10 +408,10 @@ fn main() {
     {
       q: 'Kapan `panic!` bisa diterima?',
       options: [
-        'Saat terjadi bug logika yang tidak bisa dipulihkan, atau pada data yang memang mustahil valid',
-        'Saat berkas tidak ditemukan',
-        'Saat input pengguna salah format',
-        'Saat koneksi jaringan gagal',
+        'Saat ada bug yang tidak bisa dipulihkan program',
+        'Saat berkas yang diminta pengguna tidak ada di disk',
+        'Saat input pengguna gagal divalidasi dan harus diulang',
+        'Saat koneksi jaringan terputus di tengah pengiriman data',
       ],
       answer: 0,
       explain:

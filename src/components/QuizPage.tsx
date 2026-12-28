@@ -5,7 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { confetti } from '@/components/ui/confetti'
 import { Progress } from '@/components/ui/progress'
-import type { Bab } from '../content/types'
+import type { Bab, Question } from '../content/types'
 import { babBerikutnya } from '../content'
 import { Inline } from './Inline'
 import { QuizSoal, hurufOpsi } from './Quiz'
@@ -31,6 +31,18 @@ function bintangSkor(skor: number, total: number): number {
   return skor > 0 ? 1 : 0
 }
 
+/** Mengacak urutan pilihan tiap soal, supaya posisi jawaban tidak bisa dihafal. */
+function acakPilihan(soal: Question[]): Question[] {
+  return soal.map((q) => {
+    const urutan = q.options.map((_, i) => i)
+    for (let i = urutan.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[urutan[i], urutan[j]] = [urutan[j]!, urutan[i]!]
+    }
+    return { ...q, options: urutan.map((i) => q.options[i]!), answer: urutan.indexOf(q.answer) }
+  })
+}
+
 /**
  * Kuis sebagai halaman sendiri (#/kuis/<slug>), bukan tab di dalam materi:
  * satu soal per layar, tombol Sebelumnya dan Periksa/Lanjut, lalu layar hasil
@@ -38,7 +50,7 @@ function bintangSkor(skor: number, total: number): number {
  * soal berganti supaya pembaca layar dan pengguna keyboard tahu posisinya.
  */
 export function QuizPage({ chapter, skorKuis, onQuiz }: Props) {
-  const soal = chapter.quiz
+  const [soal, setSoal] = useState(() => acakPilihan(chapter.quiz))
   const total = soal.length
 
   const [indeks, setIndeks] = useState(0)
@@ -103,6 +115,7 @@ export function QuizPage({ chapter, skorKuis, onQuiz }: Props) {
   }
 
   const ulangi = () => {
+    setSoal(acakPilihan(chapter.quiz))
     setJawaban(soal.map(() => null))
     setDiperiksa(soal.map(() => false))
     setIndeks(0)

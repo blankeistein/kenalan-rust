@@ -188,10 +188,10 @@ Rust belajar Rust`,
     }
     println!("{:-<28}", "");
 }`,
-      output: `buah            harga
-apel            12000
-jeruk            8500
-mangga          20000
+      output: `buah          harga
+apel          12000
+jeruk          8500
+mangga        20000
 ----------------------------`,
     },
     { kind: 'h', text: 'Debug dan Display' },
@@ -226,7 +226,7 @@ Titik {
       kind: 'callout',
       tone: 'warn',
       title: 'Kalau salah: {} pada struct',
-      text: '`println!("{}", t)` pada struct di atas ditolak: `error[E0277]: `Titik` doesn\'t implement `std::fmt::Display``. `#[derive(Debug)]` hanya menurunkan `Debug`. Untuk `Display`, tulis implementasi `fmt` manual — caranya di bab 8.',
+      text: '`println!("{}", t)` pada struct di atas ditolak: `error[E0277]: `Titik` doesn\'t implement `std::fmt::Display``. `#[derive(Debug)]` hanya menurunkan `Debug`. Untuk `Display`, tulis implementasi `fmt` manual — caranya di bab [[bab:trait-lanjut]].',
     },
     { kind: 'h', text: 'Menulis ke stderr dan exit code' },
     {
@@ -376,10 +376,10 @@ fn main() -> ExitCode {
     {
       q: 'Kenapa `nama` harus `mut` sebelum dipakai di `read_line(&mut nama)`?',
       options: [
-        'Karena `read_line` menambahkan isi baris ke `String` yang sudah ada, jadi isinya diubah',
-        'Karena `String` selalu harus `mut`',
-        'Karena `read_line` mengembalikan `String` baru ke variabel itu',
-        'Karena `println!` membutuhkan `mut`',
+        'Karena `read_line` menambahkan teks ke `String` yang sudah ada',
+        'Karena semua `String` wajib dideklarasikan `mut`',
+        'Karena `read_line` mengganti `nama` dengan `String` baru yang dikembalikannya',
+        'Karena reference ke variabel lokal selalu harus mutable',
       ],
       answer: 0,
       explain:
@@ -387,7 +387,12 @@ fn main() -> ExitCode {
     },
     {
       q: 'Apa isi variabel setelah `io::stdin().read_line(&mut s)` bila pengguna mengetik `halo` lalu Enter?',
-      options: ['`"halo"`', '`"halo\\n"`', '`"halo "`', '`""`'],
+      options: [
+        '`"halo"`',
+        '`"halo\\n"`',
+        '`"\\nhalo"`',
+        '`"halo\\0"`',
+      ],
       answer: 1,
       explain:
         'Newline ikut terbaca. Itu sebabnya kita memanggil `trim()` sebelum membandingkan atau mem-parse.',
@@ -395,10 +400,10 @@ fn main() -> ExitCode {
     {
       q: 'Apa fungsi `::<i32>` pada `teks.parse::<i32>()`?',
       options: [
-        'Menentukan tipe hasil parse saat tipe tidak bisa disimpulkan dari konteks',
-        'Membatasi panjang teks',
-        'Mengubah hasil menjadi `String`',
-        'Mengaktifkan mode aman',
+        'Menentukan tipe hasil parse secara eksplisit',
+        'Membatasi hasil parse maksimal 32 karakter',
+        'Mengubah teks menjadi angka tanpa kemungkinan gagal',
+        'Memaksa parse berjalan saat kompilasi, bukan saat runtime',
       ],
       answer: 0,
       explain:
@@ -407,10 +412,10 @@ fn main() -> ExitCode {
     {
       q: 'Galat apa yang muncul bila `parse::<i32>()` dijalankan pada `"21\\n"`?',
       options: [
-        'Tidak ada, hasilnya 21',
-        '`ParseIntError { kind: InvalidDigit }` karena newline bukan digit',
-        '`ParseIntError { kind: Overflow }`',
-        'Panic borrow checker',
+        'Tidak ada, hasilnya 21 karena newline diabaikan',
+        '`ParseIntError { kind: InvalidDigit }`',
+        '`ParseIntError { kind: Empty }` karena baris berakhir',
+        '`ParseIntError { kind: PosOverflow }` karena teksnya terlalu panjang',
       ],
       answer: 1,
       explain:
@@ -426,10 +431,10 @@ fn main() -> ExitCode {
     {
       q: 'Apa beda `{}` dan `{:?}`?',
       options: [
-        '`{}` memakai `Display` untuk manusia; `{:?}` memakai `Debug` untuk programmer',
-        '`{}` untuk angka, `{:?}` untuk teks',
-        '`{:?}` hanya bekerja di `dbg!`',
-        'Tidak ada bedanya',
+        '`{}` memakai trait `Display`, `{:?}` memakai trait `Debug`',
+        '`{}` untuk angka dan teks, `{:?}` untuk koleksi seperti `Vec`',
+        '`{}` dicek saat kompilasi, `{:?}` baru dicek saat runtime',
+        '`{:?}` mencetak ke stderr, sedangkan `{}` mencetak ke stdout',
       ],
       answer: 0,
       explain:
@@ -439,9 +444,9 @@ fn main() -> ExitCode {
       q: 'Kenapa pesan galat sebaiknya dicetak dengan `eprintln!`?',
       options: [
         'Agar tidak mengotori stdout yang mungkin dipipe ke program lain',
-        'Karena `eprintln!` lebih cepat',
-        'Karena `println!` tidak bisa mencetak teks',
-        'Agar pesan berwarna merah',
+        'Karena `eprintln!` tidak disangga sehingga selalu lebih cepat',
+        'Karena `eprintln!` otomatis menghentikan program setelah mencetak',
+        'Karena shell hanya menampilkan pesan yang datang dari stderr',
       ],
       answer: 0,
       explain:
@@ -449,7 +454,12 @@ fn main() -> ExitCode {
     },
     {
       q: 'Apa arti `ExitCode::FAILURE` bagi shell?',
-      options: ['Kode keluar 1', 'Kode keluar 255', 'Program diulang', 'Pesan galat dicetak otomatis'],
+      options: [
+        'Kode keluar 1',
+        'Kode keluar 0',
+        'Kode keluar -1',
+        'Program dijalankan ulang',
+      ],
       answer: 0,
       explain:
         '`FAILURE` dipetakan ke 1, `SUCCESS` ke 0. Shell dan CI memakai angka ini untuk menentukan langkah berikutnya.',
@@ -457,10 +467,10 @@ fn main() -> ExitCode {
     {
       q: 'Kapan `for baris in stdin.lock().lines()` berhenti?',
       options: [
-        'Saat pengguna menekan Enter satu kali',
-        'Saat stdin mencapai EOF, misalnya pipe habis atau Ctrl+D',
-        'Setelah 1000 baris',
-        'Saat menemukan baris kosong',
+        'Saat pengguna menekan Enter pada baris kosong',
+        'Saat stdin mencapai EOF, misalnya lewat Ctrl+D',
+        'Saat baris yang dibaca tidak bisa diubah menjadi angka',
+        'Saat buffer 8 KB pertama sudah terisi penuh',
       ],
       answer: 1,
       explain:
@@ -469,10 +479,10 @@ fn main() -> ExitCode {
     {
       q: 'Kenapa mengembalikan `ExitCode` dari `main` lebih baik daripada memanggil `std::process::exit`?',
       options: [
-        'Karena destructor dan pembersihan stack tetap berjalan sebelum proses berakhir',
-        'Karena `process::exit` tidak bisa memberi kode bukan nol',
-        'Karena `ExitCode` lebih cepat',
-        'Karena `process::exit` hanya ada di Windows',
+        'Karena destructor tetap dijalankan sebelum program berakhir',
+        'Karena `process::exit` selalu mengirim kode 0 ke shell',
+        'Karena `ExitCode` bisa memuat pesan error untuk ditampilkan shell',
+        'Karena `process::exit` baru berjalan setelah semua thread lain selesai',
       ],
       answer: 0,
       explain:

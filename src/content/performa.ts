@@ -261,10 +261,10 @@ fn main() {
     {
       q: 'Kenapa benchmark harus dijalankan dengan `--release`?',
       options: [
-        'Karena profil `dev` tanpa optimasi membuat hasil jauh lebih lambat dan tidak mewakili produksi',
-        'Karena `cargo bench` tidak bisa jalan di mode debug',
-        'Karena mode release mematikan pemeriksaan tipe',
-        'Karena mode debug tidak mendukung `Instant`',
+        'Karena tanpa optimasi angkanya jauh lebih lambat dan tidak mewakili produksi',
+        'Karena `cargo bench` menolak berjalan dengan profil dev',
+        'Karena profil dev mematikan `Instant` dan pencatat waktu lain',
+        'Karena mode release menjalankan kode di beberapa thread sekaligus',
       ],
       answer: 0,
       explain:
@@ -273,10 +273,10 @@ fn main() {
     {
       q: 'Apa fungsi `Vec::with_capacity(1_000_000)` dibanding `Vec::new()`?',
       options: [
-        'Mengalokasikan memori sekali di awal sehingga tidak ada realokasi dan salinan saat mengisi',
-        'Membatasi panjang vektor maksimal satu juta',
-        'Mengisi vektor dengan nilai default',
-        'Membuat vektor tidak bisa diubah lagi',
+        'Memesan memorinya sekali di awal supaya tidak ada realokasi saat diisi',
+        'Membatasi isi vektor supaya tidak pernah lebih dari satu juta',
+        'Mengisi vektor dengan satu juta nilai bawaan yang siap ditimpa',
+        'Menyimpan isi vektor di stack supaya lebih cepat dibaca',
       ],
       answer: 0,
       explain:
@@ -285,10 +285,10 @@ fn main() {
     {
       q: 'Kapan `Cow<\'_, str>` paling berguna?',
       options: [
-        'Saat fungsi biasanya mengembalikan data tanpa mengubahnya, tetapi sesekali harus mengubah',
-        'Saat data harus selalu dimiliki fungsi pemanggil',
-        'Saat data dipakai lintas thread',
-        'Saat data berisi angka',
+        'Saat hasilnya biasanya sama dengan masukan dan jarang diubah',
+        'Saat fungsinya selalu mengubah teks yang diterimanya',
+        'Saat teksnya harus dibagi ke beberapa thread sekaligus',
+        'Saat panjang teksnya sudah diketahui sejak kompilasi',
       ],
       answer: 0,
       explain:
@@ -297,10 +297,10 @@ fn main() {
     {
       q: 'Kenapa versi loop dengan indeks bisa lebih lambat daripada iterator?',
       options: [
-        'Karena setiap `data[i]` memeriksa batas array, sedangkan iterator tidak perlu',
-        'Karena `while` selalu lebih lambat dari `for` di Rust',
-        'Karena iterator memakai thread tambahan',
-        'Karena indeks `u32` lebih besar dari `usize`',
+        'Karena setiap `data[i]` bisa memeriksa batas lagi',
+        'Karena indeks memaksa vektornya disalin di setiap putaran',
+        'Karena iterator otomatis membagi pekerjaan ke beberapa thread',
+        'Karena loop berindeks tidak pernah bisa di-inline oleh compiler',
       ],
       answer: 0,
       explain:
@@ -309,10 +309,10 @@ fn main() {
     {
       q: 'Apa yang ditunjukkan lebar batang pada flamegraph?',
       options: [
-        'Proporsi waktu yang dihabiskan fungsi tersebut',
-        'Jumlah baris kode fungsi',
-        'Jumlah memori yang dialokasikan fungsi',
-        'Jumlah pemanggilan fungsi',
+        'Porsi waktu yang dihabiskan fungsi itu, termasuk fungsi yang dipanggilnya',
+        'Urutan waktu, dari fungsi yang pertama dipanggil sampai terakhir',
+        'Banyaknya memori yang dialokasikan oleh fungsi itu',
+        'Berapa kali fungsi itu dipanggil selama pengukuran',
       ],
       answer: 0,
       explain:
@@ -321,10 +321,10 @@ fn main() {
     {
       q: 'Apa langkah pertama yang benar sebelum mengoptimasi kode Rust?',
       options: [
-        'Mengukur dengan benchmark atau profiler untuk menemukan bagian yang benar-benar lambat',
-        'Mengganti semua `Vec` dengan array',
-        'Menambahkan `#[inline]` di semua fungsi',
-        'Mengaktifkan `unsafe` di bagian terpanas',
+        'Mengukur dulu bagian mana yang lambat',
+        'Menambahkan `#[inline(always)]` pada fungsi yang sering dipanggil',
+        'Mengganti `String` dengan `&str` di seluruh kode',
+        'Menulis ulang bagian terpanas dengan `unsafe` lalu membandingkannya',
       ],
       answer: 0,
       explain:

@@ -19,7 +19,7 @@ export const chSerdeIo: Chapter = {
     { kind: 'h', text: 'Kenapa ini penting' },
     {
       kind: 'p',
-      text: 'Sampai bab ini semua program hidup di dalam memorinya sendiri. Program sungguhan harus **membaca dan menulis**: berkas konfigurasi, data pengguna, argumen terminal. Bayangkan koki yang baru belajar memasak: sehebat apa pun tekniknya, tanpa bahan dari pasar tidak ada yang bisa disajikan. I/O adalah pasar itu — dan di sinilah hal-hal berjalan salah: berkas tidak ada, izin ditolak, JSON rusak, argumen kurang.',
+      text: 'Hampir semua program sampai bab ini hidup di dalam memorinya sendiri. Program sungguhan harus **membaca dan menulis**: berkas konfigurasi, data pengguna, argumen terminal. Bayangkan koki yang baru belajar memasak: sehebat apa pun tekniknya, tanpa bahan dari pasar tidak ada yang bisa disajikan. I/O adalah pasar itu — dan di sinilah hal-hal berjalan salah: berkas tidak ada, izin ditolak, JSON rusak, argumen kurang.',
     },
     {
       kind: 'p',
@@ -193,7 +193,7 @@ fn main() -> Result<(), Box<dyn Error>> {
       code: `[package]
 name = "buku-json"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -385,10 +385,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
       q: 'Apa yang dikembalikan `fs::read_to_string`?',
       options: [
-        '`String`',
+        '`Option<String>`, `None` bila berkasnya tidak ada',
         '`Result<String, io::Error>`',
-        '`Option<String>`',
-        '`Vec<u8>`',
+        '`String`, kosong bila berkasnya tidak ada',
+        '`Result<Vec<u8>, io::Error>`',
       ],
       answer: 1,
       explain:
@@ -397,10 +397,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
       q: 'Kenapa path sebaiknya disusun dengan `PathBuf`, bukan `format!`?',
       options: [
-        'Karena `format!` lambat',
-        'Karena pemisah path berbeda antar sistem dan `PathBuf` menanganinya',
-        'Karena `PathBuf` lebih pendek ditulis',
-        'Karena `format!` tidak bisa dipakai di `main`',
+        'Karena `format!` menghasilkan `String`, dan `fs` menolak `String`',
+        'Karena pemisah folder berbeda di tiap sistem operasi, dan `PathBuf` mengurusnya',
+        'Karena `PathBuf` memeriksa bahwa berkasnya benar-benar ada',
+        'Karena `PathBuf` otomatis membuat folder yang belum ada',
       ],
       answer: 1,
       explain:
@@ -409,10 +409,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
       q: 'Kenapa `args[1]` berbahaya?',
       options: [
-        'Karena `args` selalu kosong',
-        'Karena mengindeks di luar batas membuat program panic',
-        'Karena argumen tidak bisa dibaca sebagai `String`',
-        'Karena `args` hanya berisi nama program',
+        'Karena `args[1]` selalu berisi nama programnya sendiri',
+        'Karena program panic bila argumennya tidak diberikan',
+        'Karena argumen baru tersedia setelah `main` selesai',
+        'Karena argumen berisi spasi akan terpotong',
       ],
       answer: 1,
       explain:
@@ -421,10 +421,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
       q: 'Apa fungsi `?` pada sebuah `Result`?',
       options: [
-        'Membungkus nilai dalam `Some`',
-        'Mengembalikan `Err` lebih awal, setelah mengonversinya ke tipe error fungsi',
-        'Mengabaikan error',
-        'Mencetak error ke terminal',
+        'Mengubah `Err` menjadi `None` supaya bisa diabaikan',
+        'Mengembalikan `Err` lebih awal ke pemanggil',
+        'Mencetak error lalu melanjutkan ke baris berikutnya',
+        'Mengulang operasi yang gagal sampai berhasil',
       ],
       answer: 1,
       explain:
@@ -432,7 +432,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     },
     {
       q: 'Trait apa yang perlu diturunkan agar struct bisa dibaca dari JSON?',
-      options: ['`Debug`', '`Deserialize`', '`Display`', '`Clone`'],
+      options: [
+        '`Serialize`',
+        '`Deserialize`',
+        '`FromStr`',
+        '`Default`',
+      ],
       answer: 1,
       explain:
         '`Deserialize` mengubah teks menjadi struct. Untuk menulis ke JSON, turunkan `Serialize`. Keduanya dari crate `serde`.',
@@ -440,10 +445,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
       q: 'Apa efek `#[serde(default = "port_bawaan")]`?',
       options: [
-        'Selalu menimpa nilai dari JSON',
-        'Memakai hasil fungsi itu bila field tidak ada di JSON',
-        'Menghapus field saat serialisasi',
-        'Mengubah nama field menjadi `port_bawaan`',
+        'Menimpa nilai dari JSON dengan hasil fungsi itu',
+        'Memanggil fungsi itu bila field-nya tidak ada di JSON',
+        'Menghapus field dari JSON kalau nilainya sama dengan bawaan',
+        'Menolak JSON yang nilai portnya berbeda dari bawaan',
       ],
       answer: 1,
       explain:

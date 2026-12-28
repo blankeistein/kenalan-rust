@@ -207,7 +207,7 @@ async fn main() -> Result<(), reqwest::Error> {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 12 — Tiga permintaan bersamaan',
+      title: 'Latihan 1 — Tiga permintaan bersamaan',
       prompt:
         'Buat tiga fungsi async `ambil(nama: &str, ms: u64) -> String` yang menunggu `ms` lalu mengembalikan "nama selesai". Panggil ketiganya dengan `tokio::join!` sehingga total waktu hanya sepanjang permintaan terlama (300ms), lalu cetak hasil dan durasinya.',
       lang: 'rust',
@@ -257,10 +257,10 @@ async fn main() {
     {
       q: 'Apa yang dihasilkan `async fn` saat dipanggil?',
       options: [
-        'Langsung menjalankan body fungsi',
-        'Sebuah `Future` yang harus di-await agar berjalan',
-        'Sebuah thread baru',
-        'Nilai hasil akhir',
+        'Hasil akhirnya, setelah thread menunggu sampai selesai',
+        'Sebuah `Future` yang belum berjalan',
+        'Sebuah `JoinHandle` untuk thread yang baru dibuat',
+        'Sebuah `Future` yang sudah mulai berjalan di latar belakang',
       ],
       answer: 1,
       explain:
@@ -269,10 +269,10 @@ async fn main() {
     {
       q: 'Kenapa `std::thread::sleep` berbahaya di dalam `async fn`?',
       options: [
-        'Karena tidak bisa dikompilasi',
-        'Karena memblokir thread runtime sehingga task lain tidak dapat berjalan',
-        'Karena memakai terlalu banyak memori',
-        'Karena sleep hanya untuk main',
+        'Karena `sleep` dari std membatalkan future yang sedang menunggu',
+        'Karena thread runtime ikut berhenti dan task lain tertahan',
+        'Karena waktunya dihitung dua kali oleh runtime',
+        'Karena compiler menolak fungsi blocking di dalam `async fn`',
       ],
       answer: 1,
       explain:
@@ -281,10 +281,10 @@ async fn main() {
     {
       q: 'Apa beda `tokio::join!` dan `tokio::spawn`?',
       options: [
-        'Tidak ada bedanya',
-        '`join!` menunggu semua future dalam task yang sama; `spawn` membuat task independen (`\'static`) di latar belakang',
-        '`spawn` hanya untuk thread OS',
-        '`join!` tidak mengembalikan nilai',
+        '`join!` menjalankan future satu per satu; `spawn` menjalankannya bersamaan',
+        '`join!` menunggu semuanya di task yang sama; `spawn` membuat task terpisah',
+        '`join!` untuk future dengan tipe sama; `spawn` untuk tipe yang berbeda',
+        '`join!` membuat thread OS baru; `spawn` memakai thread yang sudah ada',
       ],
       answer: 1,
       explain:
@@ -292,7 +292,12 @@ async fn main() {
     },
     {
       q: 'Crate mana yang paling tepat untuk memetakan JSON ke struct?',
-      options: ['`clap`', '`serde` + `serde_json`', '`tracing`', '`anyhow`'],
+      options: [
+        '`clap` + `anyhow`',
+        '`serde` + `serde_json`',
+        '`tracing` + `tokio`',
+        '`regex` + `chrono`',
+      ],
       answer: 1,
       explain:
         '`serde` menyediakan trait Serialize/Deserialize (biasanya lewat derive), sedangkan `serde_json` mengurus format JSON-nya.',
@@ -300,10 +305,10 @@ async fn main() {
     {
       q: 'Apa fungsi `.await` pada future?',
       options: [
-        'Menyerahkan kendali ke executor sampai future siap, lalu mengambil hasilnya',
-        'Memblokir thread sampai future selesai',
-        'Menjalankan future di thread baru',
-        'Mengubah future menjadi `Result`',
+        'Menunggu future sampai siap, sambil membiarkan thread mengerjakan task lain',
+        'Memblokir thread sampai future selesai, lalu mengambil hasilnya',
+        'Memindahkan future ke thread lain supaya tidak menghambat',
+        'Memulai future di latar belakang dan langsung melanjutkan',
       ],
       answer: 0,
       explain:
@@ -312,10 +317,10 @@ async fn main() {
     {
       q: 'Kenapa `async fn` perlu executor seperti tokio?',
       options: [
-        'Karena `async fn` hanya menghasilkan future; ada yang harus menjalankan dan melanjutkannya',
-        'Karena tanpa executor kode async tidak bisa dikompilasi',
-        'Karena executor menambahkan thread per future',
-        'Karena future butuh sistem operasi',
+        'Karena future baru bergerak kalau ada yang menjalankannya',
+        'Karena tanpa executor kode `async` ditolak saat kompilasi',
+        'Karena setiap future membutuhkan thread OS miliknya sendiri',
+        'Karena executor mengubah kode `async` menjadi kode sinkron',
       ],
       answer: 0,
       explain:

@@ -60,12 +60,12 @@ const urutanBab: Chapter[] = [
   chTestingLanjut,
   chSmartPointer,
   ch11,
+  chSerdeIo,
   ch12,
   chWebHttp,
   chDatabaseSqlx,
   chLogTracing,
   chApiAuth,
-  chSerdeIo,
   chRegexWaktu,
   chMacro,
   chTooling,
@@ -134,6 +134,25 @@ export function susunSeksi(bab: Chapter): Section[] {
   })
 }
 
+/**
+ * Mengganti `[[bab:slug]]` di teks materi dengan nomor bab yang sedang berlaku, supaya
+ * rujukan antarbab tetap benar walau urutannya berubah.
+ */
+function isiRujukan<T>(nilai: T): T {
+  if (typeof nilai === 'string') {
+    return nilai.replace(/\[\[bab:([a-z0-9-]+)\]\]/g, (_, slug: string) => {
+      const i = urutanBab.findIndex((b) => b.slug === slug)
+      if (i < 0) throw new Error(`Rujukan ke bab yang tidak ada: ${slug}`)
+      return String(i + 1)
+    }) as T
+  }
+  if (Array.isArray(nilai)) return nilai.map(isiRujukan) as T
+  if (nilai && typeof nilai === 'object') {
+    return Object.fromEntries(Object.entries(nilai).map(([k, v]) => [k, isiRujukan(v)])) as T
+  }
+  return nilai
+}
+
 function siapkan(bab: Chapter): Bab {
   const sections = susunSeksi(bab)
   const { blocks, ...sisa } = bab
@@ -148,7 +167,7 @@ function siapkan(bab: Chapter): Bab {
   }
 }
 
-const babRust: Bab[] = urutanBab.map((bab, i) => siapkan({ ...bab, number: i + 1, track: 'rust' }))
+const babRust: Bab[] = urutanBab.map((bab, i) => siapkan({ ...isiRujukan(bab), number: i + 1, track: 'rust' }))
 
 export const jalur: Track[] = [
   {

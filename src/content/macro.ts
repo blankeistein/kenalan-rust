@@ -12,7 +12,7 @@ export const chMacro: Chapter = {
   goals: [
     'Menjelaskan perbedaan macro dengan fungsi dan kapan masing-masing dipakai.',
     'Menulis `macro_rules!` dengan beberapa pola, `$x:expr`, dan pengulangan `$()*`.',
-    'Memahami hygiene dan bahaya penggantian teks tanpa tanda kurung.',
+    'Memahami hygiene dan bahaya argumen macro yang dievaluasi berulang.',
     'Mengenali derive macro dan struktur crate proc-macro.',
   ],
   blocks: [
@@ -107,8 +107,8 @@ Halo, Ana`,
     {
       kind: 'callout',
       tone: 'warn',
-      title: 'Kalau salah: lupa tanda kurung di sekitar `$x`',
-      text: 'Macro mengganti teks, bukan mengevaluasi argumen. `macro_rules! kuadrat { ($x:expr) => { $x * $x }; }` membuat `kuadrat!(2 + 3)` menjadi `2 + 3 * 2 + 3`, hasilnya `11`, bukan `25`. Selalu tulis `($x) * ($x)` atau bungkus hasilnya dengan `{{ ... }}`. Ini kesalahan paling umum saat pertama menulis macro.',
+      title: 'Kalau salah: memakai `$x` lebih dari sekali',
+      text: 'Macro menyalin potongan kode, bukan nilainya. Pada `macro_rules! kuadrat { ($x:expr) => { $x * $x }; }`, pemanggilan `kuadrat!(ambil())` menjadi `ambil() * ambil()`: fungsinya berjalan **dua kali**. Simpan dulu ke variabel dengan `let n = $x;`. Berbeda dengan macro C, `$x:expr` tetap satu kesatuan, jadi `kuadrat!(2 + 3)` menghasilkan `25` walau tanpa tanda kurung. Urutan operator baru bisa kacau kalau argumennya ditangkap sebagai token mentah (`$($x:tt)*`).',
     },
     {
       kind: 'code',
@@ -127,21 +127,29 @@ macro_rules! kuadrat_benar {
     }};
 }
 
+fn ambil() -> i32 {
+    println!("ambil() dipanggil");
+    5
+}
+
 fn main() {
-    println!("salah: {}", kuadrat_salah!(2 + 3));
-    println!("benar: {}", kuadrat_benar!(2 + 3));
+    println!("salah: {}", kuadrat_salah!(ambil()));
+    println!("benar: {}", kuadrat_benar!(ambil()));
 }`,
-      output: `salah: 11
+      output: `ambil() dipanggil
+ambil() dipanggil
+salah: 25
+ambil() dipanggil
 benar: 25`,
     },
     {
       kind: 'p',
-      text: 'Versi `kuadrat_benar` sekaligus menghindari masalah lain: argumen `$x` hanya dievaluasi **sekali**, jadi `kuadrat!(fungsi_mahal())` tidak memanggil fungsi itu dua kali.',
+      text: 'Hasil angkanya sama, dan justru itu yang membuat bug ini sulit terlihat. Kalau `ambil()` membaca berkas, mengirim permintaan, atau menaikkan penghitung, versi `kuadrat_salah` melakukannya dua kali.',
     },
     { kind: 'h', text: 'Pengulangan: macro yang menerima berapa pun argumen' },
     {
       kind: 'p',
-      text: '`$($x:expr),*` berarti "satu atau lebih `expr`, dipisah koma". Di sisi kanan, `$( ... )*` mengulang bagian itu untuk setiap `$x` yang cocok. Tambahan `$(,)?` membuat koma di akhir boleh ada.',
+      text: '`$($x:expr),*` berarti "nol atau lebih `expr`, dipisah koma" (pakai `+` di akhir kalau minimal harus satu). Di sisi kanan, `$( ... )*` mengulang bagian itu untuk setiap `$x` yang cocok. Tambahan `$(,)?` membuat koma di akhir boleh ada.',
     },
     {
       kind: 'code',
@@ -251,7 +259,7 @@ di luar macro: 1`,
       code: `[package]
 name = "halo-derive"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [lib]
 proc-macro = true
@@ -348,34 +356,34 @@ fn main() {
     {
       q: 'Apa yang membedakan macro dengan fungsi?',
       options: [
-        'Macro selalu lebih cepat saat dijalankan',
-        'Macro menerima potongan kode dan mengembangkannya sebelum kompilasi',
-        'Macro tidak bisa menerima argumen',
-        'Fungsi tidak bisa dipanggil dari macro',
+        'Macro dijalankan saat runtime, tetapi tanpa biaya pemanggilan',
+        'Macro menerima potongan kode dan mengembangkannya saat kompilasi',
+        'Macro memeriksa tipe argumennya lebih ketat daripada fungsi',
+        'Macro hanya bisa dipakai di crate tempat ia ditulis',
       ],
       answer: 1,
       explain:
         'Macro bekerja pada tingkat sintaks saat kompilasi. Fungsi bekerja pada nilai saat program berjalan.',
     },
     {
-      q: 'Kenapa `($x:expr) => { $x * $x }` salah untuk `kuadrat!(2 + 3)`?',
+      q: 'Apa masalah `($x:expr) => { $x * $x }` bila dipanggil `kuadrat!(ambil())`?',
       options: [
-        'Karena `expr` tidak boleh berisi operator',
-        'Karena teks diganti apa adanya sehingga menjadi `2 + 3 * 2 + 3`',
-        'Karena macro harus memakai `$x:tt`',
-        'Karena hasilnya terlalu besar',
+        'Compiler menolak karena `expr` tidak boleh berupa pemanggilan fungsi',
+        '`ambil()` dijalankan dua kali karena `$x` ditulis dua kali',
+        'Hasilnya salah karena perkalian dikerjakan sebelum `ambil()`',
+        '`ambil()` tidak pernah dijalankan karena hanya disalin sebagai teks',
       ],
       answer: 1,
       explain:
-        'Macro mengganti token tanpa menambahkan tanda kurung. Hasilnya `11`, bukan `25`. Bungkus dengan `{ let n = $x; n * n }`.',
+        'Macro menyalin ekspresinya ke setiap `$x`, jadi efek sampingnya ikut berulang. Simpan dulu dengan `{ let n = $x; n * n }`.',
     },
     {
       q: 'Apa arti `$($x:expr),*` pada pola macro?',
       options: [
-        'Tepat satu ekspresi',
+        'Satu atau lebih ekspresi, masing-masing diakhiri koma',
         'Nol atau lebih ekspresi yang dipisah koma',
-        'Sebuah blok kode',
-        'Sebuah tipe generik',
+        'Tepat dua ekspresi yang dipisah koma',
+        'Satu ekspresi yang boleh diikuti koma',
       ],
       answer: 1,
       explain:
@@ -384,10 +392,10 @@ fn main() {
     {
       q: 'Apa yang dimaksud hygiene pada macro?',
       options: [
-        'Macro harus ditulis di berkas terpisah',
-        'Nama yang dibuat di dalam macro tidak bertabrakan dengan nama di luarnya',
-        'Macro otomatis dihapus saat rilis',
-        'Macro tidak boleh memakai variabel',
+        'Macro tidak boleh menghasilkan kode yang memuat `unsafe`',
+        'Nama buatan macro tidak bertabrakan dengan nama di luarnya',
+        'Hasil pengembangan macro otomatis dirapikan oleh `rustfmt`',
+        'Macro tidak bisa memakai variabel yang dikirim pemanggilnya',
       ],
       answer: 1,
       explain:
@@ -396,10 +404,10 @@ fn main() {
     {
       q: 'Kenapa derive macro harus berada di crate terpisah?',
       options: [
-        'Karena crate biasa tidak boleh berisi banyak berkas',
-        'Karena crate proc-macro harus dideklarasikan `proc-macro = true` dan hanya boleh mengekspor macro',
-        'Karena derive macro butuh `async`',
-        'Karena Rust tidak mendukung derive buatan sendiri',
+        'Karena macro itu harus bisa diunduh terpisah dari crates.io',
+        'Karena macro itu dijalankan compiler, dan crate `proc-macro` hanya boleh mengekspor macro',
+        'Karena derive macro memakai edition yang berbeda dari crate utama',
+        'Karena `syn` dan `quote` tidak boleh menjadi dependency biasa',
       ],
       answer: 1,
       explain:
@@ -408,10 +416,10 @@ fn main() {
     {
       q: 'Kapan sebaiknya TIDAK memakai macro?',
       options: [
-        'Saat jumlah argumen berubah-ubah',
-        'Saat butuh sintaks khusus yang tidak bisa ditulis fungsi',
-        'Saat sebuah fungsi biasa sudah cukup mengerjakan hal yang sama',
-        'Saat membuat derive untuk banyak struct',
+        'Saat jumlah argumennya berbeda-beda di setiap pemanggilan',
+        'Saat butuh sintaks khusus yang tidak bisa ditulis sebagai fungsi',
+        'Saat fungsi biasa sudah cukup',
+        'Saat implementasi trait yang sama harus dibuat untuk banyak struct',
       ],
       answer: 2,
       explain:

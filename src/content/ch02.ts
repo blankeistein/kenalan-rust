@@ -158,7 +158,7 @@ wrapping : 0`,
     { kind: 'h', text: 'Tipe compound: tuple dan array' },
     {
       kind: 'p',
-      text: 'Tuple mengelompokkan nilai bertipe berbeda dengan jumlah tetap. Array menyimpan banyak nilai bertipe sama, panjangnya tetap dan diketahui saat kompilasi. Untuk panjang dinamis, gunakan `Vec` (bab 6).',
+      text: 'Tuple mengelompokkan nilai bertipe berbeda dengan jumlah tetap. Array menyimpan banyak nilai bertipe sama, panjangnya tetap dan diketahui saat kompilasi. Untuk panjang dinamis, gunakan `Vec` (bab [[bab:koleksi]]).',
     },
     {
       kind: 'code',
@@ -294,7 +294,7 @@ pub fn rata_rata(angka: &[f64]) -> f64 {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 2 — Konversi suhu',
+      title: 'Latihan 1 — Konversi suhu',
       prompt:
         'Tulis fungsi `celsius_ke_fahrenheit(c: f64) -> f64` dengan rumus `c * 9.0 / 5.0 + 32.0`. Cetak hasil untuk 0, 25, dan 100 derajat dengan dua angka desimal. Perhatikan: tidak boleh ada `return` eksplisit.',
       lang: 'rust',
@@ -310,14 +310,20 @@ fn main() {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 2 — Konversi suhu',
+      title: 'Latihan 2 — Struk belanja dengan tuple',
       prompt:
-        'Buat program yang mengubah 30 derajat Celsius ke Fahrenheit dengan rumus `F = C * 9 / 5 + 32`, cetak hasilnya dengan dua angka di belakang koma.',
+        'Simpan tiga barang sebagai array berisi tuple `(&str, u32, u32)`: nama, harga satuan, dan jumlah. Cetak subtotal tiap barang dengan membongkar tuple-nya di `for`, lalu cetak totalnya. Tentukan sendiri variabel mana yang perlu `mut`.',
       lang: 'rust',
       solution: `fn main() {
-    let celsius: f64 = 30.0;
-    let fahrenheit = celsius * 9.0 / 5.0 + 32.0;
-    println!("{celsius:.1} C = {fahrenheit:.2} F");
+    let belanja = [("beras", 15_000, 2), ("telur", 2_500, 10), ("gula", 14_000, 1)];
+    let mut total = 0; // satu-satunya yang berubah
+
+    for (nama, harga, jumlah) in belanja {
+        let subtotal = harga * jumlah;
+        total += subtotal;
+        println!("{nama}: {subtotal}");
+    }
+    println!("total: {total}");
 }`,
     },
     {
@@ -342,10 +348,10 @@ fn main() {
     {
       q: 'Apa yang terjadi jika `let x = 5; x = 6;` dikompilasi?',
       options: [
-        'Berjalan normal',
-        'Peringatan saja',
-        'Error E0384: cannot assign twice to immutable variable',
-        'Nilai berubah menjadi 6',
+        'Berjalan, dan `x` bernilai 6 tanpa pesan apa pun',
+        'Berjalan, tetapi compiler memberi peringatan `unused_mut`',
+        'Error E0384 karena `x` tidak bisa ditugaskan dua kali',
+        'Kompilasi lolos, lalu program panic saat `x` diubah',
       ],
       answer: 2,
       explain:
@@ -354,10 +360,10 @@ fn main() {
     {
       q: 'Apa beda `mut` dan shadowing?',
       options: [
-        'Tidak ada bedanya',
-        'Shadowing membuat binding baru sehingga tipe boleh berubah; `mut` mengubah nilai pada binding yang sama',
-        '`mut` hanya berlaku untuk angka',
-        'Shadowing hanya bisa di dalam fungsi',
+        '`mut` membuat variabel baru di memori, shadowing menimpa nilai pada alamat yang sama',
+        'Shadowing membuat binding baru yang tipenya boleh berbeda; `mut` mengubah nilai di binding yang sama',
+        'Keduanya boleh mengganti tipe, tetapi `mut` hanya berlaku di dalam satu fungsi',
+        'Shadowing hanya bisa di blok dalam, sedangkan `mut` bisa di mana saja',
       ],
       answer: 1,
       explain:
@@ -373,10 +379,10 @@ fn main() {
     {
       q: 'Kenapa `fn kali(a: i32, b: i32) -> i32 { a * b; }` gagal dikompilasi?',
       options: [
-        'Karena tidak memakai return',
+        'Karena fungsi yang mengembalikan nilai wajib memakai `return`',
         'Karena titik koma membuat blok mengembalikan `()`, bukan `i32`',
-        'Karena parameter harus mut',
-        'Karena tipe kembalian harus ditulis dua kali',
+        'Karena `a` dan `b` harus dideklarasikan `mut` sebelum dikalikan',
+        'Karena hasil perkalian `i32` otomatis menjadi `i64`',
       ],
       answer: 1,
       explain:
@@ -393,9 +399,9 @@ fn main() {
       q: 'Apa perbedaan `let` dan `let mut`?',
       options: [
         '`let mut` membuat variabel bisa diubah nilainya, `let` tidak',
-        '`let` untuk angka, `let mut` untuk teks',
-        '`let mut` membuat variabel bisa dipakai lintas thread',
-        'Keduanya sama saja',
+        '`let` untuk nilai di stack, `let mut` untuk nilai di heap',
+        '`let mut` membuat variabel boleh berganti tipe di tengah jalan',
+        '`let` hanya untuk konstanta yang diketahui saat kompilasi',
       ],
       answer: 0,
       explain:

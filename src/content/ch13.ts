@@ -411,7 +411,7 @@ Options:
     },
     {
       kind: 'exercise',
-      title: 'Latihan 13 — Perintah `ubah`',
+      title: 'Latihan 1 — Perintah `ubah`',
       prompt:
         'Tambahkan method `pub fn ubah(&mut self, id: u32, deskripsi_baru: &str) -> Result<(), String>` pada `DaftarTugas`, subperintah clap `Ubah { id: u32, deskripsi: String }`, dan unit test yang memastikan deskripsi berubah serta id yang salah menghasilkan error.',
       lang: 'rust',
@@ -479,10 +479,10 @@ fn main() {
     {
       q: 'Kenapa logika domain dipisah dari `main.rs`?',
       options: [
-        'Agar program lebih cepat',
+        'Agar `clap` bisa membaca argumen dari beberapa berkas',
         'Agar bisa diuji tanpa terminal dan dipakai ulang oleh antarmuka lain',
-        'Karena clap mewajibkannya',
-        'Agar kompilasi lebih singkat',
+        'Agar biner yang dihasilkan lebih kecil dan cepat dimuat',
+        'Agar `main.rs` tidak perlu mengembalikan `Result`',
       ],
       answer: 1,
       explain:
@@ -491,10 +491,10 @@ fn main() {
     {
       q: 'Apa fungsi `#[command(subcommand)]` pada clap derive?',
       options: [
-        'Menandai field sebagai subperintah yang bisa dipilih',
-        'Membuat perintah menjadi async',
-        'Menambahkan warna otomatis',
-        'Mengurutkan argumen',
+        'Menjadikan field itu pilihan subperintah',
+        'Menjalankan perintah lain di shell dari dalam program',
+        'Membuat field itu boleh diisi lebih dari satu kali',
+        'Menyembunyikan field itu dari keluaran `--help`',
       ],
       answer: 0,
       explain:
@@ -503,10 +503,10 @@ fn main() {
     {
       q: 'Apa yang harus dikembalikan `main` agar exit code benar saat gagal?',
       options: [
-        '`Result<(), E>` atau `ExitCode`; keduanya memberi status non-nol saat error',
-        'Selalu `()`',
-        '`String`',
-        'Tidak ada cara',
+        '`Result<(), E>` atau `ExitCode`',
+        '`()`, lalu panggil `eprintln!` sebelum selesai',
+        '`Option<()>`, dengan `None` sebagai tanda gagal',
+        '`String` berisi pesan error untuk dibaca shell',
       ],
       answer: 0,
       explain:
@@ -515,10 +515,10 @@ fn main() {
     {
       q: 'Kenapa error ditulis ke `stderr` dan hasil normal ke `stdout`?',
       options: [
-        'Agar hasil bisa dipipe ke program lain tanpa tercampur pesan error',
-        'Karena `stderr` lebih cepat',
-        'Karena `stdout` tidak bisa menampilkan teks berwarna',
-        'Agar program tidak bisa diuji otomatis',
+        'Agar hasilnya bisa dipipe tanpa tercampur pesan error',
+        'Karena `stderr` disimpan otomatis ke berkas log sistem',
+        'Karena `stdout` hanya bisa menerima teks tanpa warna',
+        'Karena shell menandai program gagal kalau ada isi di `stderr`',
       ],
       answer: 0,
       explain:
@@ -527,10 +527,10 @@ fn main() {
     {
       q: 'Apa keuntungan memakai crate seperti `clap` untuk argumen CLI?',
       options: [
-        'Parsing argumen, pesan bantuan, dan validasi sudah teruji tanpa ditulis sendiri',
-        'Membuat program berjalan lebih cepat',
-        'Menghapus kebutuhan akan `main`',
-        'Mengubah program menjadi pustaka',
+        'Parsing, validasi, dan pesan bantuan sudah disediakan dan teruji luas',
+        'Argumennya diperiksa saat kompilasi, bukan saat program dijalankan',
+        'Programnya langsung punya antarmuka grafis dan mode terminal',
+        'Berkas konfigurasi dibaca dan digabung dengan argumen otomatis',
       ],
       answer: 0,
       explain:
@@ -539,10 +539,10 @@ fn main() {
     {
       q: 'Bagaimana program CLI sebaiknya menandai kegagalan ke sistem?',
       options: [
-        'Keluar dengan kode status bukan nol, misalnya lewat `std::process::exit(1)`',
-        'Mencetak "error" lalu keluar dengan kode 0',
-        'Membiarkan program menggantung',
-        'Menulis pesan ke `stdout` saja',
+        'Keluar dengan kode status selain nol',
+        'Mencetak kata "error" ke stdout, lalu keluar dengan kode 0',
+        'Berhenti dengan `panic!` supaya pengguna melihat jejak lengkapnya',
+        'Menunggu pengguna menekan Enter sebelum menutup program',
       ],
       answer: 0,
       explain:

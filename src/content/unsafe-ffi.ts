@@ -90,13 +90,13 @@ data[2] = 30`,
     { kind: 'h', text: 'Memanggil kode C: `extern "C"`' },
     {
       kind: 'p',
-      text: 'Semua program di Linux/macOS/Windows akhirnya memanggil pustaka C. Rust bisa memanggilnya langsung: deklarasikan tanda tangannya di blok `extern "C"`, lalu panggil di dalam `unsafe` (di Rust 2024, bloknya ditulis `unsafe extern "C"`).',
+      text: 'Semua program di Linux/macOS/Windows akhirnya memanggil pustaka C. Rust bisa memanggilnya langsung: deklarasikan tanda tangannya di blok `extern "C"`, lalu panggil di dalam `unsafe` (sejak edition 2024 bloknya wajib ditulis `unsafe extern "C"`; di kode lama kamu masih akan melihat `extern "C"` saja). Jalankan contoh ini dengan `cargo run`, karena editor di aplikasi ini tidak bisa memanggil sebagian besar fungsi C.',
     },
     {
       kind: 'code',
       lang: 'rust',
       title: 'src/main.rs',
-      code: `extern "C" {
+      code: `unsafe extern "C" {
     fn abs(input: i32) -> i32;
     fn sqrt(x: f64) -> f64;
 }
@@ -112,7 +112,7 @@ sqrt(81) = 9`,
     },
     {
       kind: 'p',
-      text: 'Declaration itu tidak memeriksa apa pun. Kalau tanda tangannya salah (misalnya `abs` dideklarasikan mengembalikan `i64`), compiler tetap setuju dan programnya rusak di runtime. Inilah alasan FFI dianggap pekerjaan tingkat lanjut.',
+      text: 'Deklarasi itu tidak memeriksa apa pun. Kalau tanda tangannya salah (misalnya `abs` dideklarasikan mengembalikan `i64`), compiler tetap setuju dan programnya rusak di runtime. Inilah alasan FFI dianggap pekerjaan tingkat lanjut.',
     },
     { kind: 'h', text: 'repr(C): susunan memori yang disepakati' },
     {
@@ -221,12 +221,12 @@ fn main() {
       kind: 'exercise',
       title: 'Latihan 2 — Bungkus fungsi C',
       prompt:
-        'Deklarasikan `fn strlen(s: *const std::os::raw::c_char) -> usize;` di blok `extern "C"`, lalu buat fungsi aman `fn panjang(teks: &str) -> usize` yang memanggilnya dengan `CString`. Uji dengan "halo".',
+        'Deklarasikan `fn strlen(s: *const std::os::raw::c_char) -> usize;` di blok `unsafe extern "C"`, lalu buat fungsi aman `fn panjang(teks: &str) -> usize` yang memanggilnya dengan `CString`. Uji dengan "halo". Kalau memakai editor aplikasi ini, tulis `extern "C"` tanpa `unsafe` di depannya.',
       lang: 'rust',
       solution: `use std::ffi::CString;
 use std::os::raw::c_char;
 
-extern "C" {
+unsafe extern "C" {
     fn strlen(s: *const c_char) -> usize;
 }
 
@@ -246,10 +246,10 @@ fn main() {
     {
       q: 'Apa yang diberikan `unsafe`?',
       options: [
-        'Mematikan borrow checker',
-        'Izin melakukan lima operasi tertentu, dengan tanggung jawab ada pada programmer',
-        'Membuat program lebih cepat otomatis',
-        'Menonaktifkan pemeriksaan tipe',
+        'Mematikan borrow checker untuk seluruh isi blok',
+        'Izin untuk lima operasi tambahan, dengan tanggung jawab di tanganmu',
+        'Membuat compiler melewati pemeriksaan tipe dan lifetime',
+        'Menjalankan kode tanpa optimasi supaya perilakunya pasti',
       ],
       answer: 1,
       explain:
@@ -258,10 +258,10 @@ fn main() {
     {
       q: 'Kapan raw pointer boleh dibuat tanpa `unsafe`?',
       options: [
-        'Tidak pernah',
-        'Saat membuatnya; `unsafe` baru dibutuhkan untuk membaca atau menulis lewat pointer itu',
-        'Hanya di dalam fungsi `main`',
-        'Hanya untuk tipe `Copy`',
+        'Tidak pernah, karena raw pointer selalu berbahaya',
+        'Membuatnya selalu boleh; membaca lewat pointer itu yang butuh `unsafe`',
+        'Hanya kalau datanya bertipe `Copy` dan ada di stack',
+        'Hanya kalau pointernya dibuat dari `Box::into_raw`',
       ],
       answer: 1,
       explain:
@@ -270,10 +270,10 @@ fn main() {
     {
       q: 'Kenapa struct yang menyeberang batas FFI butuh `#[repr(C)]`?',
       options: [
-        'Agar ukurannya lebih kecil',
+        'Agar ukuran struct-nya sekecil mungkin di memori',
         'Agar susunan field-nya sama dengan yang diharapkan C',
-        'Agar bisa diturunkan `Debug`',
-        'Agar bisa dipakai di thread',
+        'Agar struct-nya dibebaskan oleh C, bukan oleh Rust',
+        'Agar field-nya bisa diakses tanpa blok `unsafe`',
       ],
       answer: 1,
       explain:
@@ -282,10 +282,10 @@ fn main() {
     {
       q: 'Apa syarat sebuah fungsi pembungkus bisa dianggap aman (sound)?',
       options: [
-        'Fungsinya tidak boleh memakai pointer',
-        'Semua invarian yang dibutuhkan blok `unsafe` dijamin oleh pemeriksaan biasa di fungsi itu',
-        'Fungsinya harus `pub`',
-        'Fungsinya harus lulus `cargo clippy`',
+        'Seluruh isi fungsinya berada di dalam satu blok `unsafe`',
+        'Tidak ada pemanggilan dari kode aman yang bisa memicu undefined behavior',
+        'Fungsinya sudah lulus `cargo clippy` tanpa peringatan',
+        'Fungsinya tidak menerima ataupun mengembalikan pointer',
       ],
       answer: 1,
       explain:
@@ -294,10 +294,10 @@ fn main() {
     {
       q: 'Apa yang akan dilaporkan Miri tetapi tidak oleh `rustc`?',
       options: [
-        'Variabel yang tidak dipakai',
-        'Pembacaan di luar batas alokasi dan pointer menggantung',
-        'Nama variabel yang kurang jelas',
-        'Dependency usang',
+        'Variabel yang dideklarasikan tetapi tidak pernah dipakai',
+        'Pembacaan di luar batas alokasi',
+        'Fungsi `unsafe` yang tidak punya komentar SAFETY',
+        'Dependency dengan celah keamanan yang sudah diketahui',
       ],
       answer: 1,
       explain:
@@ -306,10 +306,10 @@ fn main() {
     {
       q: 'Apa yang salah dari `std::mem::transmute`?',
       options: [
-        'Terlalu lambat',
-        'Tidak memeriksa apa pun, sehingga mudah menghasilkan nilai tidak valid',
-        'Hanya bekerja untuk tipe `Copy`',
-        'Tidak tersedia di `std`',
+        'Ia menyalin data dua kali sehingga lambat untuk struct besar',
+        'Ia tidak memeriksa apakah nilai hasilnya sah',
+        'Ia hanya tersedia di toolchain nightly',
+        'Ia panic kalau ukuran kedua tipenya berbeda',
       ],
       answer: 1,
       explain:

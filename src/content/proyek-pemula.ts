@@ -363,10 +363,10 @@ fn main() {
     {
       q: 'Kenapa `print!("> ")` perlu diikuti `io::stdout().flush()`?',
       options: [
-        'Karena stdout disangga, jadi prompt belum tampil sebelum baris baru',
-        'Karena `print!` tidak bisa menulis ke terminal',
-        'Karena `flush` menambahkan newline',
-        'Karena tanpa flush program tidak bisa dikompilasi',
+        'Karena stdout disangga, jadi prompt bisa belum tampil saat program menunggu masukan',
+        'Karena `print!` menulis ke stderr dan harus dialihkan dulu',
+        'Karena `flush` mengosongkan masukan lama yang tersisa di stdin',
+        'Karena tanpa `flush` compiler menganggap hasil `print!` tidak dipakai',
       ],
       answer: 0,
       explain:
@@ -375,10 +375,10 @@ fn main() {
     {
       q: 'Apa artinya `read_line` mengembalikan nilai 0?',
       options: [
-        'Masukan sudah habis (EOF), tidak ada byte yang dibaca',
-        'Terjadi galat izin',
-        'Baris yang dibaca kosong',
-        'Pengguna mengetik spasi',
+        'Masukan sudah habis (EOF)',
+        'Pengguna menekan Enter tanpa mengetik apa pun',
+        'Baris yang dibaca berisi angka 0',
+        'Terjadi galat, tetapi pesannya disembunyikan',
       ],
       answer: 0,
       explain:
@@ -388,9 +388,9 @@ fn main() {
       q: 'Apa hasil `"tambah beli kopi".split_once(\' \')`?',
       options: [
         '`Some(("tambah", "beli kopi"))`',
-        '`Some(("tambah", "beli"))`',
+        '`Some(("tambah", " beli kopi"))`',
+        '`Some(["tambah", "beli", "kopi"])`',
         '`Some(("tambah beli", "kopi"))`',
-        '`None`',
       ],
       answer: 0,
       explain:
@@ -399,10 +399,10 @@ fn main() {
     {
       q: 'Kenapa `catatan.remove(n - 1)` bisa panic kalau `n` tidak diperiksa?',
       options: [
-        'Karena `n - 1` underflow saat `n = 0`, dan indeks di luar panjang juga panic',
-        'Karena `remove` hanya menerima `String`',
-        'Karena `Vec` tidak punya metode `remove`',
-        'Karena `remove` selalu mengembalikan `None`',
+        'Karena `n` bisa bernilai 0 atau melebihi jumlah catatan yang ada',
+        'Karena `remove` menggeser elemen dan membuat indeks lama tidak sah',
+        'Karena `remove` hanya boleh dipanggil pada vektor yang sudah diurutkan',
+        'Karena `n` bertipe `i32`, sedangkan indeks harus `usize`',
       ],
       answer: 0,
       explain:
@@ -411,10 +411,10 @@ fn main() {
     {
       q: 'Cara menangani berkas yang belum pernah dibuat dengan rapi?',
       options: [
-        'Periksa `e.kind() == io::ErrorKind::NotFound` dan anggap daftar kosong',
-        'Panggil `unwrap()` dan biarkan program mati',
-        'Abaikan semua galat dengan `let _ =`',
-        'Pakai `fs::remove_file` sebelum membaca',
+        'Cocokkan `ErrorKind::NotFound` dan mulai dari daftar kosong',
+        'Panggil `unwrap()` supaya pengguna tahu berkasnya tidak ada',
+        'Buat berkas kosong dengan `fs::write` setiap kali program dimulai',
+        'Ubah semua galat menjadi daftar kosong dengan `unwrap_or_default()`',
       ],
       answer: 0,
       explain:
@@ -423,10 +423,10 @@ fn main() {
     {
       q: 'Kenapa `fn main() -> io::Result<()>` berguna di sini?',
       options: [
-        'Agar operator `?` bisa dipakai tanpa `match` di setiap pemanggilan I/O',
-        'Agar program berjalan lebih cepat',
-        'Agar galat I/O menjadi panic',
-        'Agar berkas dibuat otomatis',
+        'Agar operator `?` bisa dipakai di dalam `main`',
+        'Agar galat I/O dicetak dalam bahasa yang dipahami pengguna',
+        'Agar berkas otomatis ditutup dan disimpan saat program selesai',
+        'Agar program tetap berjalan walaupun terjadi galat I/O',
       ],
       answer: 0,
       explain:

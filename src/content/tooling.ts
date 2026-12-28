@@ -147,8 +147,8 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
       code: `[package]
 name = "kalkulator"
 version = "0.1.0"
-edition = "2021"
-rust-version = "1.75"
+edition = "2024"
+rust-version = "1.85"
 
 [profile.release]
 lto = true
@@ -171,7 +171,7 @@ debug = true`,
       code: `[package]
 name = "kalkulator"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [features]
 default = []
@@ -315,10 +315,10 @@ csv = { version = "1", optional = true }
     {
       q: 'Apa bedanya `cargo fmt` dan `cargo fmt --check`?',
       options: [
-        'Tidak ada bedanya',
-        '`--check` hanya melaporkan dan memberi kode keluar gagal, tanpa mengubah berkas',
-        '`--check` memformat hanya berkas baru',
-        '`cargo fmt` hanya untuk pustaka',
+        '`--check` merapikan berkas, lalu menampilkan daftar perubahannya',
+        '`--check` hanya melapor lewat kode keluar, tanpa mengubah berkas apa pun',
+        '`--check` hanya memeriksa berkas yang belum di-commit',
+        '`--check` juga menjalankan clippy setelah merapikan',
       ],
       answer: 1,
       explain:
@@ -327,10 +327,10 @@ csv = { version = "1", optional = true }
     {
       q: 'Apa yang ditangkap clippy tetapi tidak oleh compiler?',
       options: [
-        'Kesalahan tipe',
-        'Pola kode yang benar tetapi berpotensi salah atau berlebihan',
-        'Kesalahan sintaks',
-        'Lifetime yang tidak cocok',
+        'Tipe argumen yang tidak cocok dengan parameter fungsi',
+        'Kode yang sah tetapi mencurigakan atau berbelit',
+        'Reference yang hidup lebih lama daripada datanya',
+        'Varian enum yang belum ditangani di `match`',
       ],
       answer: 1,
       explain:
@@ -339,10 +339,10 @@ csv = { version = "1", optional = true }
     {
       q: 'Apa keistimewaan blok kode di dalam komentar `///`?',
       options: [
-        'Diabaikan sepenuhnya',
-        'Dijalankan sebagai doctest oleh `cargo test`',
-        'Hanya tampil di dokumentasi daring',
-        'Harus berupa `main`',
+        'Hanya diperiksa sintaksnya, tidak pernah dijalankan',
+        'Dijalankan sebagai test oleh `cargo test`',
+        'Ikut dikompilasi ke dalam biner rilis',
+        'Diabaikan, kecuali ditandai dengan `#[test]`',
       ],
       answer: 1,
       explain:
@@ -351,10 +351,10 @@ csv = { version = "1", optional = true }
     {
       q: 'Kenapa feature Cargo harus bersifat aditif?',
       options: [
-        'Karena Cargo menolak fitur yang mengurangi kode',
-        'Karena feature dari banyak crate digabungkan, sehingga mematikan kemampuan lewat feature membuat build bergantung pada siapa yang mengompilasi',
-        'Karena fitur tidak boleh menyentuh dependency',
-        'Karena fitur harus punya nama pendek',
+        'Karena Cargo hanya mengizinkan satu feature aktif dalam satu waktu',
+        'Karena feature dari semua crate digabung menjadi satu build',
+        'Karena feature yang mengurangi kode akan ditolak crates.io',
+        'Karena feature dibaca saat runtime dan tidak bisa dibatalkan',
       ],
       answer: 1,
       explain:
@@ -363,10 +363,10 @@ csv = { version = "1", optional = true }
     {
       q: 'Pada versi `1.2.3`, perubahan mana yang wajib menaikkan ke `2.0.0`?',
       options: [
-        'Memperbaiki bug tanpa mengubah API',
-        'Menambah fungsi baru',
-        'Menghapus fungsi publik yang sudah di-deprecate',
-        'Menambah dokumentasi',
+        'Menambah fungsi publik baru yang belum ada sebelumnya',
+        'Memperbaiki bug tanpa mengubah tanda tangan fungsi apa pun',
+        'Menghapus fungsi publik',
+        'Menandai fungsi publik dengan `#[deprecated]`',
       ],
       answer: 2,
       explain:
@@ -375,10 +375,10 @@ csv = { version = "1", optional = true }
     {
       q: 'Apa fungsi `cargo publish --dry-run`?',
       options: [
-        'Mengunggah versi percobaan ke crates.io',
-        'Mengemas dan mengompilasi ulang isi paket untuk memastikan yang akan diunggah memang bisa dibangun',
-        'Membuat dokumentasi crate',
-        'Menghapus versi yang sudah diunggah',
+        'Mengunggah crate, tetapi menyembunyikannya dari hasil pencarian',
+        'Membangun paketnya persis seperti saat terbit, tanpa mengunggah',
+        'Memeriksa apakah nama crate masih tersedia di crates.io',
+        'Menaikkan nomor versi tanpa menerbitkannya',
       ],
       answer: 1,
       explain:

@@ -375,7 +375,7 @@ total Rp465000, rata-rata Rp155000
     },
     {
       kind: 'exercise',
-      title: 'Latihan 6 — Rekap nilai',
+      title: 'Latihan 1 — Rekap nilai',
       prompt:
         'Diberikan `Vec<(String, u32)>` berisi (nama, nilai). Buat `HashMap<String, Vec<u32>>` yang mengelompokkan nilai per nama, lalu cetak rata-rata setiap siswa dengan dua angka desimal. Gunakan entry API dan iterator, bukan loop manual untuk rata-rata.',
       lang: 'rust',
@@ -405,25 +405,24 @@ fn main() {
     },
     {
       kind: 'exercise',
-      title: 'Latihan 2 — Hitung kata dengan HashMap',
+      title: 'Latihan 2 — Bersihkan daftar tamu',
       prompt:
-        'Hitung berapa kali setiap kata muncul pada "apel jeruk apel mangga apel", lalu cetak hasilnya diurutkan dari yang paling sering.',
+        'Mulai dari `vec!["Sari", "budi", "", "SARI", "Andi", "budi"]`. Hasilkan `Vec<String>` yang huruf kecil semua, tanpa entri kosong, tanpa nama kembar, dan terurut abjad. Cetak daftar akhirnya beserta jumlahnya.',
       lang: 'rust',
-      solution: `use std::collections::HashMap;
+      solution: `fn main() {
+    let mentah = vec!["Sari", "budi", "", "SARI", "Andi", "budi"];
 
-fn main() {
-    let teks = "apel jeruk apel mangga apel";
-    let mut hitung: HashMap<&str, u32> = HashMap::new();
-    for kata in teks.split_whitespace() {
-        *hitung.entry(kata).or_insert(0) += 1;
-    }
+    let mut tamu: Vec<String> = mentah
+        .iter()
+        .filter(|nama| !nama.is_empty())
+        .map(|nama| nama.to_lowercase())
+        .collect();
 
-    let mut daftar: Vec<(&str, u32)> = hitung.into_iter().collect();
-    daftar.sort_by(|a, b| b.1.cmp(&a.1));
+    tamu.sort();
+    tamu.dedup(); // hanya membuang kembar yang bersebelahan, jadi urutkan dulu
 
-    for (kata, n) in daftar {
-        println!("{kata}: {n}");
-    }
+    println!("{tamu:?}");
+    println!("{} tamu", tamu.len());
 }`,
     },
     {
@@ -455,7 +454,12 @@ fn main() {
   quiz: [
     {
       q: 'Apa yang dikembalikan `vec.pop()`?',
-      options: ['`T`', '`Option<T>`', '`&T`', '`usize`'],
+      options: [
+        '`T`, dan panic bila vektornya kosong',
+        '`Option<T>`',
+        '`Result<T, Error>`',
+        '`&T` ke elemen terakhir',
+      ],
       answer: 1,
       explain:
         '`pop` mengembalikan `Some(elemen)` atau `None` bila vektor kosong, sehingga kamu wajib menangani kasus kosong.',
@@ -463,10 +467,10 @@ fn main() {
     {
       q: 'Kenapa `s[0]` tidak bisa dipakai pada `String`?',
       options: [
-        'Karena String tidak punya indeks',
-        'Karena satu karakter Unicode bisa memakan beberapa byte, sehingga indeks byte tidak selalu valid',
-        'Karena String immutable',
-        'Karena harus memakai `.char_at()`',
+        'Karena `String` disimpan di heap dan heap tidak bisa diindeks',
+        'Karena satu huruf bisa memakan beberapa byte, jadi posisinya tidak pasti',
+        'Karena indeks pada `String` dimulai dari 1, bukan dari 0',
+        'Karena `String` harus dideklarasikan `mut` sebelum bisa diindeks',
       ],
       answer: 1,
       explain:
@@ -475,10 +479,10 @@ fn main() {
     {
       q: 'Apa kegunaan `entry(k).or_insert(0)`?',
       options: [
-        'Menghapus kunci',
-        'Memastikan kunci ada, lalu mengembalikan `&mut V` untuk diubah',
-        'Membuat salinan HashMap',
-        'Mengurutkan kunci',
+        'Mengganti nilai pada `k` dengan 0, walau kuncinya sudah ada',
+        'Mengisi 0 bila `k` belum ada, lalu memberi `&mut` ke nilainya',
+        'Mengembalikan salinan nilai, atau 0 kalau kuncinya tidak ada',
+        'Menghapus kunci `k` kalau nilainya sudah mencapai 0',
       ],
       answer: 1,
       explain:
@@ -487,10 +491,10 @@ fn main() {
     {
       q: 'Kapan `map` pada iterator benar-benar dijalankan?',
       options: [
-        'Segera saat dipanggil',
-        'Saat iterator dikonsumsi, misalnya oleh `collect` atau `for`',
-        'Saat program selesai',
-        'Saat kompilasi',
+        'Langsung saat `map` dipanggil, dan hasilnya disimpan sementara',
+        'Saat iteratornya dikonsumsi, misalnya oleh `collect`',
+        'Saat compiler mengompilasi loop-nya menjadi kode mesin',
+        'Saat variabel iterator itu keluar dari scope',
       ],
       answer: 1,
       explain:
@@ -499,10 +503,10 @@ fn main() {
     {
       q: 'Tipe apa yang diberikan `for x in &vec` dibanding `for x in vec`?',
       options: [
-        '`&T` vs `T` (kepemilikan diambil)',
-        'Keduanya `T`',
-        'Keduanya `&T`',
+        '`&T` vs `T`',
         '`T` vs `&T`',
+        '`&mut T` vs `T`',
+        '`&T` vs `&mut T`',
       ],
       answer: 0,
       explain:
@@ -511,10 +515,10 @@ fn main() {
     {
       q: 'Mengapa `Vec::get(10)` lebih aman daripada `vec[10]`?',
       options: [
-        'Karena `get` mengembalikan `Option<&T>`, sedangkan indeks akan panic kalau di luar batas',
-        'Karena `get` lebih cepat',
-        'Karena `vec[10]` tidak bisa dikompilasi',
-        'Karena `get` menyalin nilainya',
+        'Karena `get` mengembalikan `None`, bukan panic, bila di luar batas',
+        'Karena `get` memperpanjang vektor kalau indeksnya belum ada',
+        'Karena `vec[10]` mengembalikan data acak kalau di luar batas',
+        'Karena `get` memeriksa batasnya saat kompilasi, bukan saat runtime',
       ],
       answer: 0,
       explain:

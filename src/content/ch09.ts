@@ -182,8 +182,8 @@ fn main() {
       code: `[package]
 name = "teks-util"
 version = "0.1.0"
-edition = "2021"
-rust-version = "1.75"
+edition = "2024"
+rust-version = "1.85"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -270,7 +270,7 @@ serde = { version = "1", features = ["derive"] }`,
       code: `[package]
 name = "cli"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 core = { path = "../core" }
@@ -296,7 +296,7 @@ cargo doc --no-deps`,
     },
     {
       kind: 'exercise',
-      title: 'Latihan 9 — Pisahkan modul',
+      title: 'Latihan 1 — Pisahkan modul',
       prompt:
         'Buat proyek `kasir`. Pindahkan dua fungsi ke modul terpisah: `src/harga.rs` berisi `pub fn total(harga: &[u32]) -> u32` dan `src/pajak.rs` berisi `pub fn dengan_ppn(nilai: u32) -> u32` (PPN 11%). Dari `main.rs`, deklarasikan kedua modul, impor fungsinya, dan cetak total setelah pajak untuk `[10_000, 25_000, 7_500]`.',
       lang: 'rust',
@@ -349,10 +349,10 @@ fn main() {
     {
       q: 'Apa yang terjadi jika item modul tidak diberi `pub`?',
       options: [
-        'Item bisa diakses semua crate',
-        'Item hanya bisa diakses dari modul itu dan turunannya',
-        'Item dihapus saat kompilasi',
-        'Item menjadi global',
+        'Item tetap terlihat di seluruh crate, tetapi tidak dari crate lain',
+        'Item hanya terlihat dari modul itu dan turunannya',
+        'Item hanya terlihat di dalam berkas yang sama',
+        'Compiler menolak karena visibilitas wajib ditulis',
       ],
       answer: 1,
       explain:
@@ -367,7 +367,12 @@ fn main() {
     },
     {
       q: 'Di mana menaruh dependency yang hanya dipakai untuk test?',
-      options: ['`[dependencies]`', '`[dev-dependencies]`', '`[features]`', '`[profile.test]`'],
+      options: [
+        '`[dependencies]` dengan `optional = true`',
+        '`[dev-dependencies]`',
+        '`[build-dependencies]`',
+        '`[profile.test.dependencies]`',
+      ],
       answer: 1,
       explain:
         '`[dev-dependencies]` tidak ikut dikompilasi untuk build produksi dan tersedia untuk test, benchmark, dan examples.',
@@ -375,10 +380,10 @@ fn main() {
     {
       q: 'Apa fungsi `Cargo.lock`?',
       options: [
-        'Mengunci Cargo.toml agar tidak diubah',
-        'Mencatat versi persis setiap dependency agar build reproduksibel',
-        'Menyimpan kredensial crates.io',
-        'Menggantikan Cargo.toml',
+        'Mengunci `Cargo.toml` agar tidak diubah orang lain',
+        'Mencatat versi persis tiap dependency supaya build bisa diulang',
+        'Menyimpan hasil kompilasi supaya build berikutnya lebih cepat',
+        'Mendaftar versi minimum yang dibutuhkan setiap dependency',
       ],
       answer: 1,
       explain:
@@ -387,10 +392,10 @@ fn main() {
     {
       q: 'Apa perbedaan crate dan modul?',
       options: [
-        'Crate adalah unit kompilasi (paket), modul adalah pembagian namespace di dalamnya',
-        'Crate adalah folder, modul adalah berkas `Cargo.toml`',
-        'Keduanya sinonim',
-        'Modul harus diunduh dari crates.io',
+        'Crate adalah unit kompilasi, modul membagi isi di dalamnya',
+        'Crate berisi banyak paket, sedangkan modul berisi banyak crate',
+        'Crate selalu berupa pustaka, sedangkan modul selalu berupa program',
+        'Crate ditulis di `Cargo.toml`, modul ditulis di `Cargo.lock`',
       ],
       answer: 0,
       explain:
@@ -399,10 +404,10 @@ fn main() {
     {
       q: 'Apa fungsi `pub` pada `pub fn hitung()`?',
       options: [
-        'Membuat fungsi bisa dipakai dari modul atau crate lain',
-        'Membuat fungsi berjalan di thread terpisah',
-        'Membuat fungsi menjadi `const`',
-        'Membuat fungsi tidak bisa diubah',
+        'Membuat fungsi bisa dipakai dari luar modul tempat ia ditulis',
+        'Membuat fungsi bisa dipanggil tanpa mengimpor modulnya',
+        'Membuat fungsi ikut tersalin ke dokumentasi, tanpa mengubah akses',
+        'Membuat fungsi bisa ditimpa oleh crate yang memakainya',
       ],
       answer: 0,
       explain:

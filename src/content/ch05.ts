@@ -17,7 +17,7 @@ export const ch05: Chapter = {
   blocks: [
     {
       kind: 'p',
-      text: 'Rust tidak punya class. Sebagai gantinya: **struct** untuk data, **impl** untuk perilaku, dan **trait** (bab 8) untuk antarmuka bersama. Pemisahan ini membuat data dan perilaku bisa dilihat terpisah.',
+      text: 'Rust tidak punya class. Sebagai gantinya: **struct** untuk data, **impl** untuk perilaku, dan **trait** (bab [[bab:generik-trait]]) untuk antarmuka bersama. Pemisahan ini membuat data dan perilaku bisa dilihat terpisah.',
     },
     { kind: 'h', text: 'Mendefinisikan struct' },
     {
@@ -338,7 +338,7 @@ kutip: "36.6°C"`,
     },
     {
       kind: 'exercise',
-      title: 'Latihan 5 — Inventaris sederhana',
+      title: 'Latihan 1 — Inventaris sederhana',
       prompt:
         'Buat `struct Barang { nama: String, harga: u32, stok: u32 }` dengan method `nilai_total(&self) -> u32` dan `tersedia(&self) -> bool` (stok > 0). Buat `Vec<Barang>` berisi tiga barang, cetak barang yang tersedia beserta total nilainya.',
       lang: 'rust',
@@ -440,10 +440,10 @@ fn main() {
     {
       q: 'Apa perbedaan `&self` dan `self` sebagai parameter method?',
       options: [
-        'Tidak ada perbedaan',
-        '`&self` meminjam instance, `self` mengambil alih kepemilikan',
-        '`&self` hanya untuk struct, `self` untuk enum',
-        '`self` wajib di semua method',
+        '`&self` menyalin instance, `self` memakai instance aslinya',
+        '`&self` hanya meminjam instance, sedangkan `self` mengambil alih kepemilikannya',
+        '`&self` boleh mengubah field, sedangkan `self` hanya membaca',
+        '`&self` untuk struct di stack, `self` untuk struct di heap',
       ],
       answer: 1,
       explain:
@@ -452,10 +452,10 @@ fn main() {
     {
       q: 'Bagaimana `Option<T>` mencegah null pointer?',
       options: [
-        'Dengan runtime check',
-        'Dengan memaksa penanganan `Some`/`None` lewat tipe sebelum nilai diakses',
-        'Dengan menginisialisasi semua variabel ke nol',
-        'Dengan panic otomatis',
+        'Dengan memeriksa alamat memori setiap kali nilainya dibaca',
+        'Dengan mewajibkan `None` ditangani sebelum nilainya bisa dipakai',
+        'Dengan mengisi nilai kosong memakai bawaan dari tipenya',
+        'Dengan menghentikan program begitu nilainya kosong',
       ],
       answer: 1,
       explain:
@@ -464,10 +464,10 @@ fn main() {
     {
       q: 'Apa itu associated function?',
       options: [
-        'Fungsi di dalam blok impl yang tidak punya parameter `self`',
-        'Fungsi yang otomatis di-derive',
-        'Fungsi global di modul root',
-        'Method yang selalu mutable',
+        'Fungsi di blok impl yang tidak menerima `self`, misalnya `String::new`',
+        'Fungsi di luar blok impl yang menerima struct sebagai parameter',
+        'Method yang dibuat otomatis oleh `#[derive(...)]`',
+        'Method yang menerima `&mut self` dan mengubah instance',
       ],
       answer: 0,
       explain:
@@ -477,33 +477,28 @@ fn main() {
       q: 'Apa efek `#[derive(Debug)]`?',
       options: [
         'Membuat struct bisa dicetak dengan `{:?}`',
-        'Menambahkan method `new`',
-        'Mengubah field menjadi publik',
-        'Membuat struct Copy',
+        'Membuat struct bisa dicetak dengan `{}`',
+        'Mencetak isi struct otomatis setiap kali berubah',
+        'Membuat struct bisa dibandingkan dengan `==`',
       ],
       answer: 0,
       explain:
         '`Debug` menghasilkan implementasi trait Debug, sehingga `println!("{:?}", x)` dan `{x:#?}` bisa dipakai.',
     },
     {
-      q: 'Apa yang dilakukan `#[derive(Debug)]`?',
-      options: [
-        'Membuat implementasi `Debug` sehingga struct bisa dicetak dengan `{:?}`',
-        'Membuat struct otomatis bisa diubah',
-        'Menambahkan fungsi `main`',
-        'Menghapus kebutuhan akan `impl`',
-      ],
-      answer: 0,
+      q: 'Parameter apa yang dibutuhkan method yang mengubah field, tetapi instance-nya masih dipakai setelah itu?',
+      options: ['`&self`', '`&mut self`', '`mut self`', '`self`'],
+      answer: 1,
       explain:
-        '`derive` menghasilkan implementasi trait standar secara otomatis; `Debug` dipakai oleh `{:?}` dan `dbg!`.',
+        '`&mut self` meminjam instance secara mutable, jadi field-nya bisa diubah dan pemanggil tetap memilikinya. `self` dan `mut self` mengambil alih instance, sedangkan `&self` hanya boleh membaca.',
     },
     {
       q: 'Kenapa `Option<T>` lebih disukai daripada nilai `null`?',
       options: [
-        'Karena ketiadaan nilai diperiksa compiler, bukan lupa dicek saat runtime',
-        'Karena `Option<T>` lebih hemat memori dari `null`',
-        'Karena `null` tidak ada di komputer',
-        'Karena `Option<T>` bisa diubah kapan saja',
+        'Karena compiler memastikan kemungkinan nilai kosong ditangani sebelum dipakai',
+        'Karena `Option<T>` selalu memakai memori lebih sedikit',
+        'Karena `null` di Rust hanya boleh dipakai di kode `unsafe` dan lambat',
+        'Karena `Option<T>` otomatis mengganti nilai kosong dengan nilai bawaan',
       ],
       answer: 0,
       explain:
